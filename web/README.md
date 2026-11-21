@@ -12,6 +12,11 @@
 - Nhập nhiều SKU cùng lúc bằng bảng nhanh hoặc CSV; các dòng hợp lệ được ghi độc lập và dòng lỗi có thể sửa/thử lại.
 - Báo cáo doanh số, số đơn, số đã thu/còn phải thu và tồn thấp theo khoảng ngày.
 - Phân quyền chủ cửa hàng, quản lý, thu ngân, nhân viên kho và kế toán.
+- Nhật ký sự kiện thống nhất (Unified Audit Trail): Lưu trữ bất biến (append-only) toàn bộ lịch sử ai tạo/xác nhận/hủy/hoàn tất đơn, ai thay đổi tồn kho, ai thay đổi quyền, ảnh chụp dữ liệu trước → sau, thời gian, nguồn thao tác (POS/Shop/Kho/Quản trị), lý do và tham chiếu nghiệp vụ.
+- Time Machine & Data Genealogy: Phục dựng chính xác tồn kho quá khứ tại mốc thời gian bất kỳ; giải trình phả hệ căn nguyên (Why) cho từng con số tồn kho (nhập, xuất, kiểm kê, giữ chỗ).
+- Business Copilot: Đề xuất hành động kinh doanh có căn cứ (gợi ý nhập hàng bù tồn an toàn, phát hiện hàng đọng vốn >60 ngày, cảnh báo công nợ tồn đọng).
+- Inventory Detective & Firewall: Quét phát hiện rủi ro ngầm (zombie reservations, nguy cơ cạn kho, thất thoát kiểm kê); tường lửa giải phóng tồn giam giữ 1-click và bảo đảm tính toàn vẹn sổ kho 100%.
+- Scenario Simulator: Mô phỏng kịch bản What-If (tăng trưởng nhu cầu dịp sale, nhà cung cấp trễ hạn) dự báo thời điểm đứt hàng và doanh thu có nguy cơ mất mát mà không làm thay đổi dữ liệu thật.
 - Gợi ý bán chạy trong 90 ngày; khi chưa có dữ liệu bán, hiển thị sản phẩm còn hàng.
 - Storefront công khai tại `/shop`, có trang chi tiết riêng tại `/shop/product/<product-id>`, tìm kiếm sản phẩm, giỏ hàng và gửi đơn giao hàng không thanh toán trước.
 

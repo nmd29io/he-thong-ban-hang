@@ -129,6 +129,22 @@ export type Database = {
         metadata: Record<string, unknown>;
         created_at: string;
       }>;
+      audit_events: Table<{
+        id: string;
+        store_id: string | null;
+        entity_type: "order" | "inventory" | "membership" | "payment" | "product";
+        entity_id: string;
+        action: string;
+        actor_id: string | null;
+        source: "pos" | "shop" | "inventory" | "members" | "system";
+        state_before: Json | null;
+        state_after: Json | null;
+        reason: string | null;
+        reference_type: string | null;
+        reference_id: string | null;
+        metadata: Json;
+        created_at: string;
+      }>;
     };
     Views: Record<string, never>;
     Functions: {
@@ -205,6 +221,136 @@ export type Database = {
           p_customer_phone: string;
           p_shipping_address: string;
           p_idempotency_key: string;
+        };
+        Returns: string;
+      };
+      get_audit_events: {
+        Args: {
+          p_store_id: string;
+          p_entity_type?: string | null;
+          p_entity_id?: string | null;
+          p_action?: string | null;
+          p_actor_id?: string | null;
+          p_from?: string | null;
+          p_until?: string | null;
+          p_limit?: number | null;
+          p_offset?: number | null;
+        };
+        Returns: {
+          id: string;
+          store_id: string | null;
+          entity_type: "order" | "inventory" | "membership" | "payment" | "product";
+          entity_id: string;
+          action: string;
+          actor_id: string | null;
+          actor_email: string | null;
+          source: "pos" | "shop" | "inventory" | "members" | "system";
+          state_before: Json | null;
+          state_after: Json | null;
+          reason: string | null;
+          reference_type: string | null;
+          reference_id: string | null;
+          metadata: Json;
+          created_at: string;
+        }[];
+      };
+      get_inventory_as_of: {
+        Args: {
+          p_store_id: string;
+          p_warehouse_id: string;
+          p_as_of: string;
+        };
+        Returns: {
+          variant_id: string;
+          sku: string;
+          product_name: string;
+          variant_name: string;
+          current_on_hand: number;
+          historical_on_hand: number;
+          difference: number;
+          unit_price: number;
+          historical_value: number;
+        }[];
+      };
+      explain_inventory_genealogy: {
+        Args: {
+          p_store_id: string;
+          p_warehouse_id: string;
+          p_variant_id: string;
+        };
+        Returns: {
+          variant_id: string;
+          sku: string;
+          product_name: string;
+          current_on_hand: number;
+          current_reserved: number;
+          current_available: number;
+          total_received: number;
+          total_sold: number;
+          total_adjusted: number;
+          active_reservations_count: number;
+          active_reserved_qty: number;
+          ledger_entries_count: number;
+          timeline: Json;
+          root_cause_summary: string;
+        }[];
+      };
+      detect_inventory_anomalies: {
+        Args: {
+          p_store_id: string;
+          p_warehouse_id: string;
+        };
+        Returns: {
+          anomaly_id: string;
+          anomaly_type: "zombie_reservation" | "shrinkage_risk" | "stockout_risk" | "ledger_mismatch";
+          severity: "critical" | "warning" | "info";
+          title: string;
+          description: string;
+          entity_id: string;
+          metadata: Json;
+          suggested_action: string;
+        }[];
+      };
+      simulate_inventory_scenario: {
+        Args: {
+          p_store_id: string;
+          p_warehouse_id: string;
+          p_scenario_type: string;
+          p_params?: Json;
+        };
+        Returns: {
+          variant_id: string;
+          sku: string;
+          product_name: string;
+          current_available: number;
+          projected_daily_demand: number;
+          days_until_stockout: number;
+          is_stockout_risk: boolean;
+          potential_lost_revenue: number;
+          suggested_buffer_qty: number;
+          insights: string;
+        }[];
+      };
+      get_business_copilot_insights: {
+        Args: {
+          p_store_id: string;
+          p_warehouse_id: string;
+        };
+        Returns: {
+          category: "reorder" | "dead_stock" | "uncollected_revenue" | "high_performer";
+          priority: "high" | "medium" | "low";
+          title: string;
+          metrics: string;
+          recommended_action: string;
+          entity_id: string;
+          payload: Json;
+        }[];
+      };
+      firewall_release_zombie_reservations: {
+        Args: {
+          p_store_id: string;
+          p_order_id: string;
+          p_actor_id: string;
         };
         Returns: string;
       };

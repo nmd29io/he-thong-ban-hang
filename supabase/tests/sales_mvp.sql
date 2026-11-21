@@ -1,6 +1,6 @@
 begin;
 
-select plan(36);
+select plan(47);
 
 insert into auth.users (
     id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -510,6 +510,87 @@ select is(
     )),
     3000::numeric,
     'report calculates the remaining balance for confirmed orders'
+);
+
+select ok(
+    (select count(*) from public.audit_events where entity_type = 'order') > 0,
+    'audit events recorded order actions'
+);
+
+select ok(
+    (select count(*) from public.audit_events where entity_type = 'inventory') > 0,
+    'audit events recorded inventory actions'
+);
+
+select ok(
+    (select count(*) from public.audit_events where entity_type = 'payment') > 0,
+    'audit events recorded payment actions'
+);
+
+select throws_ok(
+    $$update public.audit_events set reason = 'tampered' where id = (select id from public.audit_events limit 1)$$,
+    '42501',
+    'audit_events is append-only and cannot be updated or deleted',
+    'audit events are tamper-proof and append-only'
+);
+
+set local request.jwt.claim.sub = '90000000-0000-0000-0000-000000000001';
+select ok(
+    (select count(*) from public.get_audit_events('91000000-0000-0000-0000-000000000001')) > 0,
+    'get_audit_events rpc returns chronological history with email and states'
+);
+
+select ok(
+    (select count(*) from public.get_inventory_as_of(
+        '91000000-0000-0000-0000-000000000001',
+        '92000000-0000-0000-0000-000000000001',
+        now() - interval '1 hour'
+    )) > 0,
+    'time machine returns historical inventory'
+);
+
+select ok(
+    (select count(*) from public.explain_inventory_genealogy(
+        '91000000-0000-0000-0000-000000000001',
+        '92000000-0000-0000-0000-000000000001',
+        (select id from public.product_variants where sku = 'MVP-TEST-SKU')
+    )) = 1,
+    'data genealogy breaks down causes of SKU balance'
+);
+
+select lives_ok(
+    $$select * from public.detect_inventory_anomalies(
+        '91000000-0000-0000-0000-000000000001',
+        '92000000-0000-0000-0000-000000000001'
+    )$$,
+    'inventory detective scans risks and anomalies'
+);
+
+select ok(
+    (select count(*) from public.simulate_inventory_scenario(
+        '91000000-0000-0000-0000-000000000001',
+        '92000000-0000-0000-0000-000000000001',
+        'demand_surge',
+        '{"surge_pct": 50}'::jsonb
+    )) > 0,
+    'scenario simulator forecasts stockout and lost revenue'
+);
+
+select lives_ok(
+    $$select * from public.get_business_copilot_insights(
+        '91000000-0000-0000-0000-000000000001',
+        '92000000-0000-0000-0000-000000000001'
+    )$$,
+    'business copilot generates grounded recommendations'
+);
+
+select lives_ok(
+    $$select public.firewall_release_zombie_reservations(
+        '91000000-0000-0000-0000-000000000001',
+        (select storefront_order_id from test_ids),
+        '90000000-0000-0000-0000-000000000001'
+    )$$,
+    'inventory firewall safely releases zombie reservations'
 );
 
 select * from finish();

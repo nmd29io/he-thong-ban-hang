@@ -17,6 +17,7 @@ import { useOrder } from "./hooks/useOrder";
 import { useCatalogManagement } from "./hooks/useCatalogManagement";
 import { useCustomer } from "./hooks/useCustomer";
 import { useAccess } from "./hooks/useAccess";
+import { useIntelligence } from "./hooks/useIntelligence";
 import { Sidebar } from "./components/layout/Sidebar";
 import { TopBar } from "./components/layout/TopBar";
 import { LoginPage } from "./components/auth/LoginPage";
@@ -29,6 +30,8 @@ import { InventoryView } from "./components/views/InventoryView";
 import { CustomersView } from "./components/views/CustomersView";
 import { ReportsView } from "./components/views/ReportsView";
 import { AccessView } from "./components/views/AccessView";
+import { AuditTrailView } from "./components/views/AuditTrailView";
+import { IntelligenceView } from "./components/views/IntelligenceView";
 import { StorefrontPage } from "./components/storefront/StorefrontPage";
 import type { Notice } from "./lib/types";
 import { permissionKeys, rolePermissionPresets } from "./lib/permissions";
@@ -223,6 +226,15 @@ function AppShell() {
     setError,
   );
 
+  const intelligenceHook = useIntelligence(
+    selectedStoreId,
+    selectedWarehouseId,
+    user?.id ?? null,
+    storeData.invalidateData,
+    setNotice,
+    setError,
+  );
+
   const activeStore = stores.find((s) => s.id === selectedStoreId);
 
   const menu = [
@@ -232,6 +244,8 @@ function AppShell() {
     { id: "inventory" as Screen, visible: stores.length > 0 && canReadStock },
     { id: "customers" as Screen, visible: stores.length > 0 && canReadCustomers },
     { id: "reports" as Screen, visible: stores.length > 0 && canViewReports },
+    { id: "intelligence" as Screen, visible: stores.length > 0 && (canReadStock || canViewReports || canManageMembers) },
+    { id: "audit" as Screen, visible: stores.length > 0 && (canReadOrders || canReadStock || canViewReports || canManageMembers) },
     { id: "access" as Screen, visible: stores.length > 0 && canManageMembers },
     { id: "shop" as Screen, visible: stores.length === 0 },
     { id: "profile" as Screen, visible: true },
@@ -537,6 +551,22 @@ function AppShell() {
             reportUntil={storeData.reportUntil}
             setReportFrom={storeData.setReportFrom}
             setReportUntil={storeData.setReportUntil}
+            onRefresh={storeData.refetch}
+          />
+        )}
+
+        {activeScreen === "intelligence" && (
+          <IntelligenceView
+            catalog={catalog}
+            intelligence={intelligenceHook}
+            loading={storeData.loading}
+          />
+        )}
+
+        {activeScreen === "audit" && (
+          <AuditTrailView
+            events={storeData.auditEvents}
+            loading={storeData.loading}
             onRefresh={storeData.refetch}
           />
         )}

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
-import type { Permission, Payment, Report, Recommendation, Order } from "../lib/types";
+import type { Permission, Payment, Report, Recommendation, Order, AuditEvent } from "../lib/types";
 import { dateInputValue } from "../lib/utils";
 import { useState } from "react";
 
@@ -44,6 +44,8 @@ export function useStoreData(
     canSell;
   const canReadCustomers = has("customers.read") || has("customers.manage") || canSell;
   const canReadPayments = has("payments.read") || has("payments.manage");
+  const canReadAudit =
+    canReadOrders || canReadInventory || has("reports.read") || has("members.manage");
 
   const {
     data,
@@ -76,6 +78,7 @@ export function useStoreData(
         ledgerResult,
         recommendationResult,
         reportResult,
+        auditResult,
       ] = await Promise.all([
         canReadProducts ? supabase
           .from("products")
@@ -120,6 +123,10 @@ export function useStoreData(
           p_from: from.toISOString(),
           p_until: until.toISOString(),
         }) : Promise.resolve({ data: [], error: null }),
+        canReadAudit ? supabase.rpc("get_audit_events", {
+          p_store_id: selectedStoreId,
+          p_limit: 150,
+        }) : Promise.resolve({ data: [], error: null }),
       ]);
 
       const firstError =
@@ -130,7 +137,8 @@ export function useStoreData(
         customerResult.error ??
         ledgerResult.error ??
         recommendationResult.error ??
-        reportResult.error;
+        reportResult.error ??
+        auditResult.error;
       if (firstError) throw firstError;
 
       const orderRows: Order[] = orderResult.data ?? [];
@@ -160,6 +168,7 @@ export function useStoreData(
         payments: paymentRows,
         recommendations: recommendationResult.data as Recommendation[] ?? [],
         report: (reportResult.data as Report[] ?? [])[0] ?? null,
+        auditEvents: (auditResult.data as AuditEvent[] ?? []),
       };
     },
   });
@@ -181,6 +190,7 @@ export function useStoreData(
     payments: data?.payments ?? [],
     recommendations: data?.recommendations ?? [],
     report: data?.report ?? null,
+    auditEvents: data?.auditEvents ?? [],
     loading,
     error,
     lastUpdated,

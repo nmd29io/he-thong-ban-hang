@@ -10,12 +10,18 @@ export type Payment = Tables["payments"]["Row"];
 export type LedgerEntry = Tables["inventory_ledger"]["Row"];
 export type Role = "owner" | "manager" | "cashier" | "stock_clerk" | "accountant";
 export type { Permission } from "./permissions";
-export type Screen = "pos" | "orders" | "products" | "inventory" | "customers" | "reports" | "access" | "shop" | "profile";
+export type Screen = "pos" | "orders" | "products" | "inventory" | "customers" | "reports" | "access" | "audit" | "intelligence" | "shop" | "profile";
 export type StoreOption = Pick<Tables["stores"]["Row"], "id" | "code" | "name">;
 export type WarehouseOption = Pick<Tables["warehouses"]["Row"], "id" | "name">;
 export type Membership = Pick<Tables["store_memberships"]["Row"], "store_id" | "user_id" | "role" | "permissions" | "is_active" | "created_at">;
 export type Report = Database["public"]["Functions"]["get_store_report"]["Returns"][number];
 export type Recommendation = Database["public"]["Functions"]["get_store_recommendations"]["Returns"][number];
+export type AuditEvent = Database["public"]["Functions"]["get_audit_events"]["Returns"][number];
+export type HistoricalInventoryItem = Database["public"]["Functions"]["get_inventory_as_of"]["Returns"][number];
+export type GenealogyExplanation = Database["public"]["Functions"]["explain_inventory_genealogy"]["Returns"][number];
+export type InventoryAnomaly = Database["public"]["Functions"]["detect_inventory_anomalies"]["Returns"][number];
+export type ScenarioSimulationItem = Database["public"]["Functions"]["simulate_inventory_scenario"]["Returns"][number];
+export type CopilotInsight = Database["public"]["Functions"]["get_business_copilot_insights"]["Returns"][number];
 
 export type CatalogItem = {
   variantId: string;

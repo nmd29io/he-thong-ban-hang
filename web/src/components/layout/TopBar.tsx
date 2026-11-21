@@ -9,6 +9,8 @@ const screenTitles: Record<Screen, string> = {
   inventory: "Tồn kho",
   customers: "Khách hàng",
   reports: "Báo cáo",
+  intelligence: "Trí tuệ vận hành & Kho",
+  audit: "Nhật ký sự kiện",
   access: "Phân quyền",
   shop: "Shop",
   profile: "Hồ sơ cá nhân",
