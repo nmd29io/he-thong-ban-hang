@@ -221,18 +221,18 @@ export function AuditTrailView({ events, loading, onRefresh }: AuditTrailViewPro
           </p>
         </div>
         <button
-          className="secondary-button"
+          className="button audit-refresh-button"
           onClick={onRefresh}
           disabled={loading}
           type="button"
         >
           <RefreshCw size={16} className={loading ? "spin" : ""} />
-          Làm mới
+          Tải lại nhật ký
         </button>
       </div>
 
       {/* Metric Cards */}
-      <div className="stats-grid">
+      <div className="stats-grid audit-stats-grid">
         <div className="stat-card">
           <div className="stat-icon stat-blue"><History size={20} /></div>
           <div>
@@ -258,7 +258,7 @@ export function AuditTrailView({ events, loading, onRefresh }: AuditTrailViewPro
           <div className="stat-icon stat-amber"><ShieldAlert size={20} /></div>
           <div>
             <div className="stat-value">{stats.membership}</div>
-            <div className="stat-label">Thay đổi quyền thành viên</div>
+            <div className="stat-label">Thay đổi phân quyền</div>
           </div>
         </div>
       </div>

@@ -70,7 +70,7 @@ export function Sidebar({
     { id: "inventory", label: "Tồn kho", icon: <Boxes size={18} />, visible: canReadStock },
     { id: "customers", label: "Khách hàng", icon: <Users size={18} />, visible: canReadCustomers },
     { id: "reports", label: "Báo cáo", icon: <BarChart3 size={18} />, visible: canViewReports },
-    { id: "intelligence", label: "Trí tuệ vận hành", icon: <Sparkles size={18} />, visible: canReadStock || canViewReports || can("members.manage") },
+    { id: "intelligence", label: "Trợ lý vận hành", icon: <Sparkles size={18} />, visible: canReadStock || canViewReports || can("members.manage") },
     { id: "audit", label: "Nhật ký sự kiện", icon: <History size={18} />, visible: canReadOrders || canReadStock || canViewReports || can("members.manage") },
     { id: "access", label: "Phân quyền", icon: <ShieldCheck size={18} />, visible: can("members.manage") },
     { id: "shop", label: "Shop", icon: <ShoppingBag size={18} />, visible: !hasStoreAccess },

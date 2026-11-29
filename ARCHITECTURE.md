@@ -139,3 +139,4 @@ Duyệt catalog không cần đăng nhập -> Tạo giỏ -> Đăng nhập tài 
   - Không sửa các file migration cũ đã áp dụng lên production; luôn tạo migration mới có timestamp: `supabase migration new <name>`.
   - Cập nhật thủ công `web/src/lib/database.types.ts` và `web/src/lib/types.ts` khi bổ sung RPC hoặc bảng.
   - Cập nhật tài liệu tiếng Việt (`web/README.md`, `PROGRESS.md`, `ARCHITECTURE.md`) khi thay đổi hành vi hệ thống.
+- Xem mô hình Use Case trong `USE_CASES.md`.

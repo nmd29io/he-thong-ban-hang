@@ -46,7 +46,6 @@ export function useOrder(
   }
 
   async function completeOrder(order: Order) {
-    if (!window.confirm(`Hoàn tất đơn ${order.order_number} và xuất tồn kho?`)) return;
     setError("");
     try {
       await invokeEdgeFunction<{ result: unknown }>("manage-operations", {
@@ -78,7 +77,6 @@ export function useOrder(
   }
 
   async function cancelOrder(order: Order) {
-    if (!window.confirm(`Hủy đơn ${order.order_number} và nhả hàng đã giữ?`)) return;
     setError("");
     try {
       await invokeEdgeFunction<{ result: unknown }>("manage-operations", {

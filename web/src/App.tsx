@@ -469,8 +469,8 @@ function AppShell() {
             setPaymentMethod={orderHook.setPaymentMethod}
             handleRecordPayment={(e) => void orderHook.handleRecordPayment(e)}
             confirmOrder={(o) => void orderHook.confirmOrder(o)}
-            completeOrder={(o) => void orderHook.completeOrder(o)}
-            cancelOrder={(o) => void orderHook.cancelOrder(o)}
+            completeOrder={(o) => orderHook.completeOrder(o)}
+            cancelOrder={(o) => orderHook.cancelOrder(o)}
             setError={setError}
           />
         )}

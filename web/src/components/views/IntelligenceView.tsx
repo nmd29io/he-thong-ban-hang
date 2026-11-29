@@ -10,11 +10,11 @@ import {
   Clock,
   Boxes,
   HelpCircle,
-  ShieldAlert,
 } from "lucide-react";
 import type { CatalogItem } from "../../lib/types";
 import { useIntelligence } from "../../hooks/useIntelligence";
 import { formatMoney, formatDate } from "../../lib/utils";
+import { ConfirmActionDialog } from "../ConfirmActionDialog";
 
 type IntelligenceViewProps = {
   catalog: CatalogItem[];
@@ -27,15 +27,22 @@ export function IntelligenceView({
   intelligence,
 }: IntelligenceViewProps) {
   const [activeTab, setActiveTab] = useState<"copilot" | "timemachine" | "simulator" | "firewall">("copilot");
+  const [pendingZombieOrder, setPendingZombieOrder] = useState<{ id: string; number: string } | null>(null);
+
+  async function confirmZombieRelease() {
+    if (!pendingZombieOrder || intelligence.firewallBusy) return;
+    await intelligence.releaseZombieReservation(pendingZombieOrder.id);
+    setPendingZombieOrder(null);
+  }
 
   return (
     <div className="view-container">
       {/* Header */}
       <div className="view-header">
         <div>
-          <h2>Trung tâm Trí tuệ Vận hành (Operations Intelligence)</h2>
+          <h2>Trung tâm Trợ lý Vận hành (Operations Assistant)</h2>
           <p className="subtitle">
-            Hệ sinh thái truy nguyên, phân tích rủi ro, du hành thời gian và mô phỏng kịch bản có căn cứ dữ liệu thực tế.
+            Hệ thống cố vấn rà soát rủi ro tồn kho, truy nguyên phả hệ, du hành thời gian và mô phỏng kịch bản có căn cứ dữ liệu thực tế.
           </p>
         </div>
       </div>
@@ -47,8 +54,8 @@ export function IntelligenceView({
           className={`intel-tab-btn ${activeTab === "copilot" ? "active" : ""}`}
           onClick={() => setActiveTab("copilot")}
         >
-          <Sparkles size={17} />
-          Business Copilot & Thám tử rủi ro
+          <Sparkles size={16} />
+          <span>Copilot & Thám tử rủi ro</span>
           {intelligence.anomalies.length > 0 && (
             <span className="tab-pill alert">{intelligence.anomalies.length}</span>
           )}
@@ -68,8 +75,8 @@ export function IntelligenceView({
           className={`intel-tab-btn ${activeTab === "simulator" ? "active" : ""}`}
           onClick={() => setActiveTab("simulator")}
         >
-          <TrendingUp size={17} />
-          Mô phỏng kịch bản (Scenario Simulator)
+          <TrendingUp size={16} />
+          <span>Mô phỏng (Simulator)</span>
         </button>
 
         <button
@@ -77,8 +84,8 @@ export function IntelligenceView({
           className={`intel-tab-btn ${activeTab === "firewall" ? "active" : ""}`}
           onClick={() => setActiveTab("firewall")}
         >
-          <ShieldCheck size={17} />
-          Tường lửa kho (Inventory Firewall)
+          <ShieldCheck size={16} />
+          <span>Tường lửa (Firewall)</span>
         </button>
       </div>
 
@@ -96,7 +103,7 @@ export function IntelligenceView({
               </div>
               <button
                 type="button"
-                className="text-button"
+                className="button intel-refresh-button"
                 onClick={() => void intelligence.fetchAnomalies()}
                 disabled={intelligence.loadingAnomalies}
               >
@@ -119,6 +126,7 @@ export function IntelligenceView({
                 {intelligence.anomalies.map((anomaly) => {
                   const meta = anomaly.metadata as Record<string, unknown>;
                   const isZombie = anomaly.anomaly_type === "zombie_reservation";
+                  const orderNumber = String(meta.order_number ?? "");
 
                   return (
                     <div key={anomaly.anomaly_id} className={`anomaly-card ${anomaly.severity}`}>
@@ -126,9 +134,19 @@ export function IntelligenceView({
                         <span className={`severity-badge ${anomaly.severity}`}>
                           {anomaly.severity === "critical" ? "Nghiêm trọng" : "Cảnh báo"}
                         </span>
-                        <strong>{anomaly.title}</strong>
+                        <strong>
+                          {isZombie ? `Đơn ${orderNumber} đang giữ tồn kho` : anomaly.title}
+                        </strong>
                       </div>
-                      <p className="anomaly-desc">{anomaly.description}</p>
+                      {isZombie ? (
+                        <div className="anomaly-facts">
+                          <span>SKU <strong>{String(meta.sku ?? "—")}</strong></span>
+                          <span>Giữ <strong>{String(meta.quantity ?? 0)} cái</strong></span>
+                          <span><strong>{String(meta.days_held ?? 0)} ngày</strong></span>
+                        </div>
+                      ) : (
+                        <p className="anomaly-desc">{anomaly.description}</p>
+                      )}
 
                       <div className="anomaly-action-box">
                         <div className="action-advice">
@@ -138,12 +156,14 @@ export function IntelligenceView({
                         {Boolean(isZombie && meta?.order_id) && (
                           <button
                             type="button"
-                            className="danger-button firewall-btn"
+                            className="button button-danger firewall-btn"
                             disabled={intelligence.firewallBusy}
-                            onClick={() => void intelligence.releaseZombieReservation(String(meta.order_id))}
+                            onClick={() => setPendingZombieOrder({
+                              id: String(meta.order_id),
+                              number: orderNumber,
+                            })}
                           >
-                            <ShieldAlert size={14} />
-                            Firewall: Giải phóng tồn đơn {String(meta.order_number ?? "")}
+                            Hủy đơn & giải phóng tồn
                           </button>
                         )}
                       </div>
@@ -163,7 +183,7 @@ export function IntelligenceView({
               </div>
               <button
                 type="button"
-                className="text-button"
+                className="button intel-refresh-button"
                 onClick={() => void intelligence.fetchCopilotInsights()}
                 disabled={intelligence.loadingCopilot}
               >
@@ -242,7 +262,7 @@ export function IntelligenceView({
                 />
                 <button
                   type="button"
-                  className="button-primary"
+                  className="button button-primary"
                   onClick={() => void intelligence.fetchInventoryAsOf()}
                   disabled={intelligence.loadingAsOf}
                 >
@@ -296,37 +316,39 @@ export function IntelligenceView({
             {/* Time Machine Results Table */}
             {intelligence.historicalInventory.length > 0 && (
               <div className="card table-card">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Sản phẩm / SKU</th>
-                      <th className="text-right">Tồn hiện tại</th>
-                      <th className="text-right">Tồn tại mốc đã chọn</th>
-                      <th className="text-right">Chênh lệch</th>
-                      <th className="text-right">Giá trị kho quá khứ</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {intelligence.historicalInventory.map((item) => (
-                      <tr key={item.variant_id}>
-                        <td>
-                          <strong>{item.product_name}</strong>
-                          <div className="subtle-sku">{item.sku} {item.variant_name && `• ${item.variant_name}`}</div>
-                        </td>
-                        <td className="text-right">{item.current_on_hand}</td>
-                        <td className="text-right highlight-blue">
-                          <strong>{item.historical_on_hand}</strong>
-                        </td>
-                        <td className="text-right">
-                          <span className={item.difference > 0 ? "diff-positive" : item.difference < 0 ? "diff-negative" : ""}>
-                            {item.difference > 0 ? `-${item.difference}` : item.difference < 0 ? `+${Math.abs(item.difference)}` : "0"}
-                          </span>
-                        </td>
-                        <td className="text-right">{formatMoney(Number(item.historical_value))}</td>
+                <div className="table-scroll">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Sản phẩm / SKU</th>
+                        <th className="text-right">Tồn hiện tại</th>
+                        <th className="text-right">Tồn tại mốc đã chọn</th>
+                        <th className="text-right">Chênh lệch</th>
+                        <th className="text-right">Giá trị kho quá khứ</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {intelligence.historicalInventory.map((item) => (
+                        <tr key={item.variant_id}>
+                          <td>
+                            <strong>{item.product_name}</strong>
+                            <div className="subtle-sku">{item.sku} {item.variant_name && `• ${item.variant_name}`}</div>
+                          </td>
+                          <td className="text-right">{item.current_on_hand}</td>
+                          <td className="text-right highlight-blue">
+                            <strong>{item.historical_on_hand}</strong>
+                          </td>
+                          <td className="text-right">
+                            <span className={item.difference > 0 ? "diff-positive" : item.difference < 0 ? "diff-negative" : ""}>
+                              {item.difference > 0 ? `-${item.difference}` : item.difference < 0 ? `+${Math.abs(item.difference)}` : "0"}
+                            </span>
+                          </td>
+                          <td className="text-right">{formatMoney(Number(item.historical_value))}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </div>
@@ -438,8 +460,8 @@ export function IntelligenceView({
                   value={intelligence.scenarioType}
                   onChange={(e) => intelligence.setScenarioType(e.target.value)}
                 >
-                  <option value="demand_surge">1. Tăng trưởng nhu cầu (Dịp Lễ / Khuyến mãi / Flash Sale)</option>
-                  <option value="supplier_delay">2. Nhà cung cấp giao hàng trễ (Supply Chain Disruption)</option>
+                  <option value="demand_surge">Tăng trưởng nhu cầu (Dịp Lễ / Flash Sale)</option>
+                  <option value="supplier_delay">Nhà cung cấp giao hàng trễ</option>
                 </select>
               </div>
 
@@ -500,7 +522,7 @@ export function IntelligenceView({
               <div className="sim-submit-row">
                 <button
                   type="button"
-                  className="button-primary"
+                  className="button button-primary"
                   onClick={() => void intelligence.runSimulation()}
                   disabled={intelligence.loadingSimulation}
                 >
@@ -519,42 +541,44 @@ export function IntelligenceView({
                     {intelligence.simulationResults.filter((r) => r.is_stockout_risk).length} mặt hàng có rủi ro đứt kho
                   </span>
                 </div>
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Sản phẩm / SKU</th>
-                      <th className="text-right">Tồn khả dụng</th>
-                      <th className="text-right">Nhu cầu mô phỏng/ngày</th>
-                      <th className="text-right">Dự kiến hết hàng sau</th>
-                      <th className="text-right">Lượng đệm cần bù</th>
-                      <th className="text-right">Doanh thu nguy cơ mất</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {intelligence.simulationResults.map((item) => (
-                      <tr key={item.variant_id} className={item.is_stockout_risk ? "row-risk" : ""}>
-                        <td>
-                          <strong>{item.product_name}</strong>
-                          <div className="subtle-sku">{item.sku}</div>
-                          <div className="subtle-insight">{item.insights}</div>
-                        </td>
-                        <td className="text-right">{item.current_available}</td>
-                        <td className="text-right">{item.projected_daily_demand} cái/ngày</td>
-                        <td className="text-right">
-                          <span className={item.is_stockout_risk ? "text-danger-strong" : ""}>
-                            {item.days_until_stockout > 100 ? "> 100 ngày" : `${item.days_until_stockout} ngày`}
-                          </span>
-                        </td>
-                        <td className="text-right highlight-amber">
-                          {item.suggested_buffer_qty > 0 ? `+${item.suggested_buffer_qty} cái` : "Đủ hàng"}
-                        </td>
-                        <td className="text-right highlight-red">
-                          {item.potential_lost_revenue > 0 ? formatMoney(Number(item.potential_lost_revenue)) : "0 đ"}
-                        </td>
+                <div className="table-scroll">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Sản phẩm / SKU</th>
+                        <th className="text-right">Tồn khả dụng</th>
+                        <th className="text-right">Nhu cầu mô phỏng/ngày</th>
+                        <th className="text-right">Dự kiến hết hàng sau</th>
+                        <th className="text-right">Lượng đệm cần bù</th>
+                        <th className="text-right">Doanh thu nguy cơ mất</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {intelligence.simulationResults.map((item) => (
+                        <tr key={item.variant_id} className={item.is_stockout_risk ? "row-risk" : ""}>
+                          <td>
+                            <strong>{item.product_name}</strong>
+                            <div className="subtle-sku">{item.sku}</div>
+                            <div className="subtle-insight">{item.insights}</div>
+                          </td>
+                          <td className="text-right">{item.current_available}</td>
+                          <td className="text-right">{item.projected_daily_demand} cái/ngày</td>
+                          <td className="text-right">
+                            <span className={item.is_stockout_risk ? "text-danger-strong" : ""}>
+                              {item.days_until_stockout > 100 ? "> 100 ngày" : `${item.days_until_stockout} ngày`}
+                            </span>
+                          </td>
+                          <td className="text-right highlight-amber">
+                            {item.suggested_buffer_qty > 0 ? `+${item.suggested_buffer_qty} cái` : "Đủ hàng"}
+                          </td>
+                          <td className="text-right highlight-red">
+                            {item.potential_lost_revenue > 0 ? formatMoney(Number(item.potential_lost_revenue)) : "0 đ"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </div>
@@ -616,6 +640,22 @@ export function IntelligenceView({
             </div>
           </div>
         </div>
+      )}
+      {pendingZombieOrder && (
+        <ConfirmActionDialog
+          eyebrow="INVENTORY DETECTIVE"
+          title="Hủy đơn và giải phóng tồn?"
+          summary={`Đơn ${pendingZombieOrder.number}`}
+          description="Thao tác này sẽ hủy đơn hàng và giải phóng lượng hàng đang giữ trong kho."
+          confirmLabel="Hủy đơn & giải phóng tồn"
+          busyLabel="Đang hủy đơn..."
+          tone="danger"
+          busy={intelligence.firewallBusy}
+          onConfirm={() => void confirmZombieRelease()}
+          onClose={() => {
+            if (!intelligence.firewallBusy) setPendingZombieOrder(null);
+          }}
+        />
       )}
     </div>
   );
