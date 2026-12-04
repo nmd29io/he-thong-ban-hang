@@ -33,6 +33,7 @@ import { AccessView } from "./components/views/AccessView";
 import { AuditTrailView } from "./components/views/AuditTrailView";
 import { IntelligenceView } from "./components/views/IntelligenceView";
 import { StorefrontPage } from "./components/storefront/StorefrontPage";
+import { AiChatButton } from "./components/ai/AiChatButton";
 import type { Notice } from "./lib/types";
 import { permissionKeys, rolePermissionPresets } from "./lib/permissions";
 import "./App.css";
@@ -586,6 +587,15 @@ function AppShell() {
           <span>{storeData.lastUpdated ? `Cập nhật ${storeData.lastUpdated.toLocaleTimeString("vi-VN")}` : "Đang đồng bộ"}</span>
         </footer>
       </section>
+
+      {/* AI floating assistant — rendered outside main-area so it overlays all screens */}
+      {selectedStoreId && selectedWarehouseId && (
+        <AiChatButton
+          key={`${selectedStoreId}:${selectedWarehouseId}`}
+          storeId={selectedStoreId}
+          warehouseId={selectedWarehouseId}
+        />
+      )}
     </main>
   );
 }

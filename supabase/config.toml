@@ -7,6 +7,12 @@ project_id = "he-thong-ban-hang"
 [functions.storefront]
 verify_jwt = false
 
+[functions.ai-assistant]
+enabled = true
+verify_jwt = true
+import_map = "./functions/ai-assistant/deno.json"
+entrypoint = "./functions/ai-assistant/index.ts"
+
 [api]
 enabled = true
 # Port to use for the API URL.

@@ -129,6 +129,22 @@ export type Database = {
         metadata: Record<string, unknown>;
         created_at: string;
       }>;
+      ai_conversations: Table<{
+        id: string;
+        user_id: string;
+        store_id: string;
+        title: string | null;
+        created_at: string;
+        updated_at: string;
+      }>;
+      ai_messages: Table<{
+        id: string;
+        conversation_id: string;
+        role: "user" | "assistant" | "tool_result";
+        content: string;
+        tool_calls_used: string[] | null;
+        created_at: string;
+      }>;
       audit_events: Table<{
         id: string;
         store_id: string | null;
