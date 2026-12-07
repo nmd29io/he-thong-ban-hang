@@ -23,7 +23,7 @@ Tài liệu này tổng hợp toàn bộ phân tích chi tiết về kiến trú
 ## 2. LƯỢC ĐỒ CƠ SỞ DỮ LIỆU (DATABASE SCHEMA)
 
 ### Bảng cấu trúc cửa hàng & thành viên:
-1. **`stores`**: Cửa hàng (`id` uuid PK, `code` text unique, `name` text, `is_active` bool, `created_at`).
+1. **`stores`**: Cửa hàng (`id` uuid PK, `code` text unique, `name` text, `is_active` bool, `storefront_warehouse_id` kho đang phục vụ Shop online, `created_at`).
 2. **`warehouses`**: Kho hàng thuộc cửa hàng (`id` uuid PK, `store_id` FK, `code` text, `name` text, `is_active` bool, unique composite `(id, store_id)` và `(store_id, code)`).
 3. **`store_memberships`**: Phân quyền thành viên theo cửa hàng (`store_id` FK, `user_id` FK, `role` text, `permissions` text[], `is_active` bool, PK `(store_id, user_id)`).
    - Roles: `owner`, `manager`, `cashier`, `stock_clerk`, `accountant`.
@@ -84,6 +84,8 @@ Duyệt catalog không cần đăng nhập -> Tạo giỏ -> Đăng nhập tài 
 ### Nhóm Danh mục & Phân quyền:
 - `create_catalog_item(...)` & `add_product_variant(...)`: Tạo sản phẩm/biến thể nguyên tử (yêu cầu `products.manage`).
 - `set_store_membership(...)`: Thêm/sửa quyền thành viên, ngăn chặn xóa owner cuối cùng của cửa hàng (dùng advisory lock).
+- `create_store_with_warehouse(...)`: Owner tạo cửa hàng, kho chính và membership owner trong cùng transaction.
+- `set_storefront_location(...)`: Owner chọn cửa hàng/kho hoạt động duy nhất phục vụ Shop công khai; thay đổi được ghi vào audit log.
 
 ### Nhóm Báo cáo & Trí tuệ nhân tạo (Intelligence Engine):
 - `get_store_report(p_store_id, p_from, p_until)`: Doanh số, số đơn, đã thu, chưa thu, số mặt hàng tồn thấp ($\le 3$).
@@ -107,7 +109,7 @@ Duyệt catalog không cần đăng nhập -> Tạo giỏ -> Đăng nhập tài 
 | `manage-operations` | `auth: "user"` | Thực thi 6 actions: `inventory_movement`, `inventory_movement_batch` (tối đa 200 dòng, chạy song song 10 dòng/lần), `record_payment`, `confirm_order`, `complete_order`, `cancel_order`. |
 | `manage-members` | `auth: "user"` | Owner quản lý thành viên: `list` (kết hợp `auth.admin.listUsers`), `set` (tìm user qua email/phone và gọi `set_store_membership`). |
 | `ai-assistant` | `auth: "user"` | Trợ lý chỉ đọc doanh số, tồn kho và đơn hàng; giữ `thoughtSignature` giữa các lượt Gemini gọi tool. |
-| `storefront` | `auth: "none"` (`verify_jwt = false`) | Công khai: `catalog` (lấy danh mục + ảnh + tồn khả dụng kho 1). Private: `checkout` (đọc Bearer token thủ công và gọi `create_storefront_order_for_user`). |
+| `storefront` | `auth: "none"` (`verify_jwt = false`) | Công khai: `catalog` (lấy danh mục + ảnh + tồn khả dụng tại cửa hàng/kho được owner cấu hình). Private: `checkout` (đọc Bearer token thủ công và gọi `create_storefront_order_for_user`). |
 
 ---
 

@@ -34,6 +34,7 @@ import { AuditTrailView } from "./components/views/AuditTrailView";
 import { IntelligenceView } from "./components/views/IntelligenceView";
 import { StorefrontPage } from "./components/storefront/StorefrontPage";
 import { AiChatButton } from "./components/ai/AiChatButton";
+import { StoreManagementDialog } from "./components/stores/StoreManagementDialog";
 import type { Notice } from "./lib/types";
 import { permissionKeys, rolePermissionPresets } from "./lib/permissions";
 import "./App.css";
@@ -83,6 +84,7 @@ function AppShell() {
     accessLoading,
     accessError,
     refreshAccess,
+    createStore,
   } = useStoreAccess(user?.id ?? null);
 
   const [screen, setScreen] = useState<Screen>("pos");
@@ -90,6 +92,7 @@ function AppShell() {
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState<Notice | null>(null);
   const [error, setError] = useState("");
+  const [storeManagementOpen, setStoreManagementOpen] = useState(false);
 
   const operationKeysRef = useRef(new Map<string, string>());
   function getOperationKey(signature: string) {
@@ -374,6 +377,7 @@ function AppShell() {
             if (user?.id) void refreshAccess(user.id);
             storeData.refetch();
           }}
+          onManageStores={() => setStoreManagementOpen(true)}
           onSignOut={() => void signOut()}
         />
 
@@ -393,6 +397,14 @@ function AppShell() {
             {notice.kind === "success" ? <CheckCircle2 size={19} /> : <AlertCircle size={19} />}
             <p>{notice.text}</p>
           </div>
+        )}
+        {storeManagementOpen && (
+          <StoreManagementDialog
+            stores={stores}
+            onClose={() => setStoreManagementOpen(false)}
+            onCreateStore={createStore}
+            onSavedStorefront={() => setNotice({ kind: "success", text: "Đã cập nhật cửa hàng và kho phục vụ Shop online." })}
+          />
         )}
         {warehouses.length === 0 && activeScreen !== "shop" && (
           <div className="error-banner" role="status">
@@ -489,7 +501,9 @@ function AppShell() {
             editingPrice={catalogMgmt.editingPrice}
             setEditingPrice={catalogMgmt.setEditingPrice}
             imageBusyProductId={catalogMgmt.imageBusyProductId}
+            productImportBusy={catalogMgmt.productImportBusy}
             handleCreateProduct={(d) => void catalogMgmt.handleCreateProduct(d)}
+            handleImportProducts={(file) => void catalogMgmt.importProductsFromCsv(file)}
             handleAddVariant={(d) => void catalogMgmt.handleAddVariant(d)}
             handleUpdatePrice={(e, id) => void catalogMgmt.handleUpdatePrice(e, id)}
             handleUploadProductImage={(id, image) => void catalogMgmt.handleUploadProductImage(id, image)}
@@ -540,7 +554,9 @@ function AppShell() {
             form={customerHook.form}
             canManageCustomers={canManageCustomers}
             canReadOrders={canReadOrders}
+            customerImportBusy={customerHook.customerImportBusy}
             handleCreateCustomer={(d) => void customerHook.handleCreateCustomer(d)}
+            handleImportCustomers={(file) => void customerHook.importCustomersFromCsv(file)}
           />
         )}
 

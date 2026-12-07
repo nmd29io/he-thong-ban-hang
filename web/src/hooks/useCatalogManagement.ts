@@ -8,6 +8,7 @@ import {
   PRODUCT_IMAGE_BUCKET,
   PRODUCT_IMAGE_TYPES,
 } from "../lib/product-images";
+import { parseProductsCsv } from "../lib/catalog-csv";
 
 type CreateProductFormData = {
   productName: string;
@@ -35,6 +36,7 @@ export function useCatalogManagement(
   const [editingVariantId, setEditingVariantId] = useState("");
   const [editingPrice, setEditingPrice] = useState("");
   const [imageBusyProductId, setImageBusyProductId] = useState("");
+  const [productImportBusy, setProductImportBusy] = useState(false);
 
   const createProductForm = useForm<CreateProductFormData>({
     defaultValues: {
@@ -117,6 +119,76 @@ export function useCatalogManagement(
       onSuccess();
     } catch (productError) {
       setError(errorText(productError, "Không tạo được sản phẩm."));
+    }
+  }
+
+  async function importProductsFromCsv(file: File) {
+    setError("");
+    setNotice(null);
+    setProductImportBusy(true);
+    try {
+      const rows = parseProductsCsv(await file.text());
+      let imported = 0;
+      const failures: string[] = [];
+      const productByGroup = new Map<string, { id: string; name: string; description: string }>();
+
+      for (const row of rows) {
+        if (row.error) {
+          failures.push(`dòng ${row.sourceLine}: ${row.error}`);
+          continue;
+        }
+        const groupKey = row.productGroup || `row:${row.sourceLine}`;
+        const existingProduct = productByGroup.get(groupKey);
+        if (
+          existingProduct &&
+          (existingProduct.name !== row.name || existingProduct.description !== row.description)
+        ) {
+          failures.push(`dòng ${row.sourceLine}: tên/mô tả phải giống các SKU cùng product_group.`);
+          continue;
+        }
+        try {
+          if (existingProduct) {
+            const { error: importError } = await supabase.rpc("add_product_variant", {
+              p_product_id: existingProduct.id,
+              p_sku: row.sku,
+              p_variant_name: row.variantName,
+              p_unit_price: row.unitPrice,
+            });
+            if (importError) throw importError;
+          } else {
+            const { data, error: importError } = await supabase.rpc("create_catalog_item", {
+              p_name: row.name,
+              p_sku: row.sku,
+              p_variant_name: row.variantName,
+              p_unit_price: row.unitPrice,
+              p_description: row.description || null,
+            });
+            if (importError) throw importError;
+            if (!data?.[0]) throw new Error("Máy chủ không trả về sản phẩm đã tạo.");
+            productByGroup.set(groupKey, {
+              id: data[0].product_id,
+              name: row.name,
+              description: row.description,
+            });
+          }
+          imported += 1;
+        } catch (importError) {
+          failures.push(`dòng ${row.sourceLine}: ${errorText(importError, "Không tạo được sản phẩm.")}`);
+        }
+      }
+
+      if (imported > 0) onSuccess();
+      if (failures.length > 0) {
+        const shownFailures = failures.slice(0, 5).join(" ");
+        const remainder = failures.length > 5 ? ` Còn ${failures.length - 5} dòng lỗi khác.` : "";
+        setError(`Đã tạo ${imported}/${rows.length} sản phẩm. ${shownFailures}${remainder}`);
+      } else {
+        setNotice({ kind: "success", text: `Đã nhập ${imported} sản phẩm từ CSV.` });
+      }
+    } catch (importError) {
+      setError(errorText(importError, "Không đọc được tệp CSV sản phẩm."));
+    } finally {
+      setProductImportBusy(false);
     }
   }
 
@@ -214,6 +286,8 @@ export function useCatalogManagement(
     editingPrice,
     setEditingPrice,
     imageBusyProductId,
+    productImportBusy,
+    importProductsFromCsv,
     handleCreateProduct,
     handleUploadProductImage,
     handleAddVariant,

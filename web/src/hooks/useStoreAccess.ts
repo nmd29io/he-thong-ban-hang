@@ -36,7 +36,7 @@ export function useStoreAccess(userId: string | null) {
         setSelectedStoreId("");
         setWarehouses([]);
         setSelectedWarehouseId("");
-        return;
+        return [];
       }
 
       const storeIds = membershipRows.map((m) => m.store_id);
@@ -50,12 +50,41 @@ export function useStoreAccess(userId: string | null) {
       const availableStores = storeResult.data ?? [];
       setStores(availableStores);
       setSelectedStoreId(availableStores[0]?.id ?? "");
+      return availableStores;
     } catch (loadError) {
       setError(errorText(loadError, "Không tải được quyền truy cập cửa hàng."));
+      return [];
     } finally {
       setAccessLoading(false);
     }
   }, []);
+
+  const createStore = useCallback(async (input: {
+    storeCode: string;
+    storeName: string;
+    warehouseCode: string;
+    warehouseName: string;
+  }) => {
+    if (!userId) throw new Error("Bạn cần đăng nhập để tạo cửa hàng.");
+    const { data, error: createError } = await supabase.rpc("create_store_with_warehouse", {
+      p_store_code: input.storeCode,
+      p_store_name: input.storeName,
+      p_warehouse_code: input.warehouseCode,
+      p_warehouse_name: input.warehouseName,
+    });
+    if (createError) throw createError;
+
+    const createdStoreId = data?.[0]?.store_id;
+    if (!createdStoreId) throw new Error("Không nhận được mã cửa hàng vừa tạo.");
+
+    const availableStores = await loadStoreAccess(userId);
+    if (!availableStores.some((store) => store.id === createdStoreId)) {
+      throw new Error("Đã tạo cửa hàng nhưng không tải được quyền truy cập. Hãy làm mới danh sách.");
+    }
+
+    setSelectedStoreId(createdStoreId);
+    return createdStoreId;
+  }, [loadStoreAccess, userId]);
 
   useEffect(() => {
     if (userId) {
@@ -109,5 +138,6 @@ export function useStoreAccess(userId: string | null) {
     accessLoading,
     accessError: error,
     refreshAccess: loadStoreAccess,
+    createStore,
   };
 }

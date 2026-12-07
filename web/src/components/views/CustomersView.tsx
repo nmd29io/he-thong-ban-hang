@@ -1,8 +1,10 @@
-import { UserRound } from "lucide-react";
+import { Download, FileUp, LoaderCircle, UserRound } from "lucide-react";
 import { FormField } from "../FormField";
 import type { Customer, Order } from "../../lib/types";
 import { formatMoney } from "../../lib/utils";
 import type { UseFormReturn } from "react-hook-form";
+import { useRef } from "react";
+import { downloadCsv } from "../../lib/csv";
 
 type CustomerFormData = {
   customerName: string;
@@ -15,8 +17,10 @@ type CustomersViewProps = {
   loading: boolean;
   canManageCustomers: boolean;
   canReadOrders: boolean;
+  customerImportBusy: boolean;
   form: UseFormReturn<CustomerFormData>;
   handleCreateCustomer: (data: CustomerFormData) => void;
+  handleImportCustomers: (file: File) => void;
 };
 
 export function CustomersView({
@@ -24,10 +28,13 @@ export function CustomersView({
   orders,
   canManageCustomers,
   canReadOrders,
+  customerImportBusy,
   form,
   handleCreateCustomer,
+  handleImportCustomers,
 }: CustomersViewProps) {
   const { register, handleSubmit } = form;
+  const importFileRef = useRef<HTMLInputElement>(null);
 
   return (
     <>
@@ -47,7 +54,64 @@ export function CustomersView({
       </section>}
       <section className="panel data-panel">
         <div className="panel-heading">
-          <div><h2>Khách hàng</h2><p>{customers.length} hồ sơ cửa hàng</p></div>
+          <div>
+            <h2>Khách hàng</h2>
+            <p>{canManageCustomers
+              ? `${customers.length} hồ sơ cửa hàng · CSV cần cột name; chỉ tạo khách hàng mới`
+              : `${customers.length} hồ sơ cửa hàng`}</p>
+          </div>
+          <div className="csv-actions">
+            <button
+              className="button button-secondary"
+              type="button"
+              onClick={() => downloadCsv(
+                "khach-hang.csv",
+                ["name", "phone", "email", "shipping_address", "notes"],
+                customers.map((customer) => [
+                  customer.name,
+                  customer.phone ?? "",
+                  customer.email ?? "",
+                  customer.shipping_address ?? "",
+                  customer.notes ?? "",
+                ]),
+              )}
+            >
+              <Download size={15} /> Xuất CSV
+            </button>
+            {canManageCustomers && <>
+              <button
+                className="button button-secondary"
+                type="button"
+                onClick={() => downloadCsv(
+                  "mau-khach-hang.csv",
+                  ["name", "phone", "email", "shipping_address", "notes"],
+                  [],
+                )}
+              >
+                <Download size={15} /> Tải mẫu
+              </button>
+              <button
+                className="button button-secondary"
+                type="button"
+                disabled={customerImportBusy}
+                onClick={() => importFileRef.current?.click()}
+              >
+                {customerImportBusy ? <LoaderCircle className="spin" size={15} /> : <FileUp size={15} />}
+                {customerImportBusy ? "Đang nhập..." : "Nhập CSV"}
+              </button>
+              <input
+                ref={importFileRef}
+                className="visually-hidden"
+                type="file"
+                accept=".csv,text/csv"
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  if (file) handleImportCustomers(file);
+                }}
+              />
+            </>}
+          </div>
         </div>
         <div className="table-scroll">
           <table>

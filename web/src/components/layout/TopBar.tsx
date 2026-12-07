@@ -1,4 +1,4 @@
-import { LogOut, RefreshCw, LoaderCircle } from "lucide-react";
+import { LogOut, RefreshCw, LoaderCircle, Store } from "lucide-react";
 import type { Role, Screen, StoreOption, WarehouseOption } from "../../lib/types";
 import { roleNames } from "../../lib/permissions";
 
@@ -29,6 +29,7 @@ type TopBarProps = {
   userEmail: string;
   loading: boolean;
   onRefresh: () => void;
+  onManageStores: () => void;
   onSignOut: () => void;
 };
 
@@ -45,6 +46,7 @@ export function TopBar({
   userEmail,
   loading,
   onRefresh,
+  onManageStores,
   onSignOut,
 }: TopBarProps) {
   return (
@@ -78,6 +80,11 @@ export function TopBar({
               <option key={warehouse.id} value={warehouse.id}>{warehouse.name}</option>
             ))}
           </select>
+        )}
+        {currentRole === "owner" && (
+          <button className="button button-secondary" onClick={onManageStores}>
+            <Store size={16} /> Chuỗi cửa hàng
+          </button>
         )}
         <span className="user-email">{userEmail}</span>
         <button className="button button-secondary" onClick={onRefresh} disabled={loading}>

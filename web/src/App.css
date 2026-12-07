@@ -133,6 +133,7 @@ h2 { font: 800 15px "Segoe UI", Arial, sans-serif; }
 .product-panel, .cart-panel { padding: 19px; }
 .panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .panel-heading p { color: #9298aa; font-size: 11px; margin-top: 5px; }
+.csv-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .subtle-count { color: #83899d; background: #f5f6fa; border-radius: 7px; padding: 6px 8px; font-size: 10px; white-space: nowrap; }
 .search-box {
   display: flex; align-items: center; gap: 9px; margin: 18px 0 7px;
@@ -927,6 +928,46 @@ tbody tr:last-child td { border-bottom: 0; }
   outline: 2px solid #8176e8;
   outline-offset: 2px;
 }
+.store-management-dialog { width: min(620px, 100%); }
+.store-management-section {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #e8ebf2;
+  border-radius: 12px;
+}
+.store-management-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #4c5870;
+}
+.store-management-heading > svg { flex: 0 0 auto; margin-top: 2px; color: #6758c9; }
+.store-management-heading h3 { margin: 0; color: #20283a; font-size: 14px; }
+.store-management-heading p,
+.store-management-hint {
+  margin: 4px 0 0;
+  color: #6b7280;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.store-management-form { display: grid; gap: 12px; }
+.store-management-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.store-management-error,
+.store-management-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.store-management-error { color: #9f2434; background: #fff1f2; }
+.store-management-success { color: #17653a; background: #ecfdf3; }
+.store-management-error svg,
+.store-management-success svg { flex: 0 0 auto; margin-top: 1px; }
 @media (max-width: 800px) {
   .sidebar {
     position: fixed; inset: 0 auto 0 0; z-index: 20;

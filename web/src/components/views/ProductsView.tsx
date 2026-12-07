@@ -1,9 +1,10 @@
-import { Plus } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Download, FileUp, LoaderCircle, Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { FormField } from "../FormField";
 import type { CatalogItem, Product } from "../../lib/types";
 import { formatMoney } from "../../lib/utils";
 import type { UseFormReturn } from "react-hook-form";
+import { downloadCsv } from "../../lib/csv";
 
 type CreateProductFormData = {
   productName: string;
@@ -33,7 +34,9 @@ type ProductsViewProps = {
   editingPrice: string;
   setEditingPrice: (v: string) => void;
   imageBusyProductId: string;
+  productImportBusy: boolean;
   handleCreateProduct: (data: CreateProductFormData) => void;
+  handleImportProducts: (file: File) => void;
   handleAddVariant: (data: AddVariantFormData) => void;
   handleUpdatePrice: (event: React.FormEvent<HTMLFormElement>, variantId: string) => void;
   handleUploadProductImage: (productId: string, image: File) => void;
@@ -52,7 +55,9 @@ export function ProductsView({
   editingPrice,
   setEditingPrice,
   imageBusyProductId,
+  productImportBusy,
   handleCreateProduct,
+  handleImportProducts,
   handleAddVariant,
   handleUpdatePrice,
   handleUploadProductImage,
@@ -61,6 +66,22 @@ export function ProductsView({
   const { register: registerCreate, handleSubmit: handleCreateSubmit } = createProductForm;
   const { register: registerVariant, handleSubmit: handleVariantSubmit } = addVariantForm;
   const [imagePreview, setImagePreview] = useState("");
+  const importFileRef = useRef<HTMLInputElement>(null);
+
+  function exportProducts() {
+    downloadCsv(
+      "san-pham.csv",
+      ["name", "product_group", "sku", "variant_name", "unit_price", "description"],
+      catalog.map((item) => [
+        item.productName,
+        item.productId,
+        item.sku,
+        item.variantName,
+        item.unitPrice,
+        item.description ?? "",
+      ]),
+    );
+  }
 
   useEffect(() => {
     return () => {
@@ -142,9 +163,49 @@ export function ProductsView({
         <div className="panel-heading">
           <div>
             <h2>Danh mục sản phẩm</h2>
-            <p>{canManageProducts ? "Quản lý giá và trạng thái SKU" : "Danh sách sản phẩm và SKU đang bán"}</p>
+            <p>{canManageProducts
+              ? "CSV dùng cột name, sku, unit_price; product_group giống nhau sẽ gom SKU thành biến thể. Chỉ tạo mới."
+              : "Danh sách sản phẩm và SKU đang bán"}</p>
           </div>
-          <span className="subtle-count">{catalog.length} SKU</span>
+          <div className="csv-actions">
+            <span className="subtle-count">{catalog.length} SKU</span>
+            <button className="button button-secondary" type="button" onClick={exportProducts}>
+              <Download size={15} /> Xuất CSV
+            </button>
+            {canManageProducts && <>
+              <button
+                className="button button-secondary"
+                type="button"
+                onClick={() => downloadCsv(
+                  "mau-san-pham.csv",
+                  ["name", "product_group", "sku", "variant_name", "unit_price", "description"],
+                  [],
+                )}
+              >
+                <Download size={15} /> Tải mẫu
+              </button>
+              <button
+                className="button button-secondary"
+                type="button"
+                disabled={productImportBusy}
+                onClick={() => importFileRef.current?.click()}
+              >
+                {productImportBusy ? <LoaderCircle className="spin" size={15} /> : <FileUp size={15} />}
+                {productImportBusy ? "Đang nhập..." : "Nhập CSV"}
+              </button>
+              <input
+                ref={importFileRef}
+                className="visually-hidden"
+                type="file"
+                accept=".csv,text/csv"
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  if (file) handleImportProducts(file);
+                }}
+              />
+            </>}
+          </div>
         </div>
         <div className="table-scroll">
           <table>

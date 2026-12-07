@@ -21,6 +21,7 @@ export type Database = {
         code: string;
         name: string;
         is_active: boolean;
+        storefront_warehouse_id: string | null;
         created_at: string;
       }>;
       warehouses: Table<{
@@ -174,6 +175,20 @@ export type Database = {
           low_stock_count: number;
         }[];
       };
+      create_store_with_warehouse: {
+        Args: {
+          p_store_code: string;
+          p_store_name: string;
+          p_warehouse_code: string;
+          p_warehouse_name: string;
+          p_make_storefront?: boolean;
+        };
+        Returns: { store_id: string; warehouse_id: string }[];
+      };
+      set_storefront_location: {
+        Args: { p_store_id: string; p_warehouse_id: string };
+        Returns: undefined;
+      };
       get_store_recommendations: {
         Args: { p_store_id: string; p_limit?: number };
         Returns: {
@@ -255,7 +270,7 @@ export type Database = {
         Returns: {
           id: string;
           store_id: string | null;
-          entity_type: "order" | "inventory" | "membership" | "payment" | "product";
+          entity_type: "order" | "inventory" | "membership" | "payment" | "product" | "store";
           entity_id: string;
           action: string;
           actor_id: string | null;

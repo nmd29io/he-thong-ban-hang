@@ -10,8 +10,10 @@
 - Khách hàng cơ bản và lịch sử mua trong danh sách đơn gần đây.
 - Nhập hàng/điều chỉnh tồn có lý do, sổ biến động kho bất biến và cảnh báo tồn thấp.
 - Nhập nhiều SKU cùng lúc bằng bảng nhanh hoặc CSV; các dòng hợp lệ được ghi độc lập và dòng lỗi có thể sửa/thử lại.
+- Xuất danh mục sản phẩm, tồn kho, khách hàng và báo cáo ra CSV; nhập CSV để tạo mới sản phẩm/biến thể và khách hàng. Nhập kho từ CSV vẫn là phiếu nhập tăng tồn qua luồng nghiệp vụ hiện có, không ghi đè số tồn.
 - Báo cáo doanh số, số đơn, số đã thu/còn phải thu và tồn thấp theo khoảng ngày.
 - Phân quyền chủ cửa hàng, quản lý, thu ngân, nhân viên kho và kế toán.
+- Owner có thể tạo thêm cửa hàng/kho chính; các cửa hàng dùng danh mục toàn hệ thống, còn đơn hàng và tồn kho được giới hạn theo cửa hàng. Owner chọn cửa hàng/kho phục vụ Shop công khai tại **Chuỗi cửa hàng**.
 - Nhật ký sự kiện thống nhất (Unified Audit Trail): Lưu trữ bất biến (append-only) toàn bộ lịch sử ai tạo/xác nhận/hủy/hoàn tất đơn, ai thay đổi tồn kho, ai thay đổi quyền, ảnh chụp dữ liệu trước → sau, thời gian, nguồn thao tác (POS/Shop/Kho/Quản trị), lý do và tham chiếu nghiệp vụ.
 - Time Machine & Data Genealogy: Phục dựng chính xác tồn kho quá khứ tại mốc thời gian bất kỳ; giải trình phả hệ căn nguyên (Why) cho từng con số tồn kho (nhập, xuất, kiểm kê, giữ chỗ).
 - Business Copilot: Đề xuất hành động kinh doanh có căn cứ (gợi ý nhập hàng bù tồn an toàn, phát hiện hàng đọng vốn >60 ngày, cảnh báo công nợ tồn đọng).
@@ -132,7 +134,7 @@ Tạo một Vercel Project từ GitHub repository này và dùng cấu hình ở
 
 Vercel tự build Preview khi có pull request và Production theo branch được cấu hình trong project (mặc định thường là `main`). Kiểm tra log build và đăng nhập trên Preview trước khi gán domain Production. Trong Supabase Auth, đặt Site URL là domain Production công khai, rồi thêm domain Production và môi trường local vào redirect allow-list; không chỉ để URL localhost như cấu hình Supabase local. Luồng đặt lại mật khẩu dùng Site URL này, không dùng domain Preview đang mở.
 
-Rewrite SPA trong `vercel.json` trả `index.html` cho đường dẫn frontend để tránh 404 khi tải lại trực tiếp. POS/quản trị chạy tại `/`, storefront chạy tại `/shop` với trang chi tiết sản phẩm ở `/shop/product/<product-id>`; người mua có thể tìm theo tên, thương hiệu hoặc SKU, lọc danh mục/thương hiệu, sắp xếp giá và thêm nhanh sản phẩm còn hàng vào giỏ. Storefront tải catalog và gửi đơn qua Edge Function `storefront`, trong khi đơn hàng vẫn được tạo/giữ tồn qua RPC phía máy chủ. Cần áp dụng migration và triển khai Edge Function này cho cùng Supabase project trước khi bật bán online.
+Rewrite SPA trong `vercel.json` trả `index.html` cho đường dẫn frontend để tránh 404 khi tải lại trực tiếp. POS/quản trị chạy tại `/`, storefront chạy tại `/shop` với trang chi tiết sản phẩm ở `/shop/product/<product-id>`; người mua có thể tìm theo tên, thương hiệu hoặc SKU, lọc danh mục/thương hiệu, sắp xếp giá và thêm nhanh sản phẩm còn hàng vào giỏ. Owner chọn một cửa hàng và kho hoạt động làm địa điểm Shop công khai trong **Chuỗi cửa hàng**; storefront đọc tồn tại kho đó. Storefront tải catalog và gửi đơn qua Edge Function `storefront`, trong khi đơn hàng vẫn được tạo/giữ tồn qua RPC phía máy chủ. Cloud project hiện tại đã áp dụng migration quản lý chuỗi và deploy `storefront`; khi dựng project mới, áp dụng migration và deploy function trước khi bật lựa chọn địa điểm Shop.
 
 ## Triển khai Supabase Cloud
 
@@ -201,7 +203,7 @@ Vai trò `owner` là quyền quản trị cao nhất hiện có trong ứng dụ
 pnpm --filter web seed:admin -- admin@tenmiencuahang.vn
 ```
 
-Script dùng `VITE_SUPABASE_URL` trong `.env.local`, hỏi service-role key và mật khẩu bằng cách nhập ẩn, rồi cấp `owner` cho cửa hàng duy nhất đang hoạt động. Không lưu service-role key vào biến `VITE_*` hoặc mã nguồn. Nếu có nhiều cửa hàng, truyền thêm `--store-code <mã-cửa-hàng>`; mã này nằm ở cột `code` của `public.stores`. Cần tạo cửa hàng trước khi chạy script.
+Script dùng `VITE_SUPABASE_URL` trong `.env.local`, hỏi service-role key và mật khẩu bằng cách nhập ẩn, rồi cấp `owner` cho cửa hàng được chọn. Không lưu service-role key vào biến `VITE_*` hoặc mã nguồn. Nếu có nhiều cửa hàng, truyền thêm `--store-code <mã-cửa-hàng>`; mã này nằm ở cột `code` của `public.stores`. Sau khi có owner đầu tiên, tạo cửa hàng bổ sung tại **Chuỗi cửa hàng** trong ứng dụng.
 
 Nếu tài khoản đã tồn tại trong Supabase Auth, script giữ nguyên mật khẩu và chỉ cấp quyền cửa hàng. Sau khi đăng nhập, chủ cửa hàng vào **Phân quyền**, tìm nhân viên bằng email đã xác thực hoặc số điện thoại đã xác thực (định dạng quốc tế như `+84901234567`), chọn vai trò mẫu và tùy chỉnh từng quyền. Nhân viên cần đăng ký/đăng nhập trước; ứng dụng không yêu cầu nhập UUID. Vai trò chủ cửa hàng cuối cùng không thể bị gỡ qua giao diện.
 

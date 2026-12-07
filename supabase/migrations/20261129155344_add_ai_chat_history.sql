@@ -1,5 +1,5 @@
 -- ============================================================
--- AI Chat History
+-- AI Chat History; aligned to the equivalent migration already applied in Cloud.
 -- ai_conversations: one row per chat session per user per store
 -- ai_messages: individual turns (user / assistant / tool_result)
 -- ============================================================

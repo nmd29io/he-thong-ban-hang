@@ -109,29 +109,29 @@ export default {
     if (body.action === "catalog") {
       const { data: store, error: storeError } = await ctx.supabaseAdmin
         .from("stores")
-        .select("id,name")
+        .select("id,name,storefront_warehouse_id")
         .eq("is_active", true)
-        .order("created_at")
-        .limit(1)
+        .not("storefront_warehouse_id", "is", null)
         .maybeSingle();
       if (storeError) {
         console.error("Storefront store lookup failed:", storeError.message);
         return jsonResponse({ error: "Không tải được cửa hàng." }, 500);
       }
-      if (!store) return jsonResponse({ error: "Cửa hàng chưa sẵn sàng bán online." }, 404);
+      if (!store?.storefront_warehouse_id) {
+        return jsonResponse({ error: "Cửa hàng trực tuyến chưa được cấu hình." }, 404);
+      }
 
-      const { data: warehouses, error: warehouseError } = await ctx.supabaseAdmin
+      const { data: warehouse, error: warehouseError } = await ctx.supabaseAdmin
         .from("warehouses")
         .select("id")
+        .eq("id", store.storefront_warehouse_id)
         .eq("store_id", store.id)
         .eq("is_active", true)
-        .order("created_at")
-        .limit(1);
+        .maybeSingle();
       if (warehouseError) {
         console.error("Storefront warehouse lookup failed:", warehouseError.message);
         return jsonResponse({ error: "Không tải được danh sách sản phẩm." }, 500);
       }
-      const warehouse = warehouses?.[0];
       if (!warehouse) return jsonResponse({ error: "Cửa hàng chưa có kho hoạt động." }, 404);
 
       const [productsResult, variantsResult, balancesResult] = await Promise.all([
@@ -211,6 +211,12 @@ export default {
     );
     if (orderError) {
       console.error("Storefront order failed:", orderError.code, orderError.message);
+      if (orderError.code === "22023" && orderError.message.includes("configured online store")) {
+        return jsonResponse(
+          { error: "Địa điểm bán online vừa thay đổi. Vui lòng tải lại trang." },
+          409,
+        );
+      }
       if (orderError.code === "42501") {
         return jsonResponse({ error: "Không thể xác nhận quyền tạo đơn." }, 403);
       }

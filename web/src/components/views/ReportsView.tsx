@@ -1,7 +1,8 @@
-import { Activity, BarChart3, Boxes, ClipboardList, CreditCard, LoaderCircle } from "lucide-react";
+import { Activity, BarChart3, Boxes, ClipboardList, CreditCard, Download, LoaderCircle } from "lucide-react";
 import { FormField } from "../FormField";
 import type { Report } from "../../lib/types";
 import { formatMoney } from "../../lib/utils";
+import { downloadCsv } from "../../lib/csv";
 
 type ReportsViewProps = {
   report: Report | null;
@@ -27,6 +28,26 @@ export function ReportsView({
       <section className="panel data-panel">
         <div className="panel-heading">
           <div><h2>Báo cáo tổng quan</h2><p>Số liệu được tổng hợp phía CSDL trong khoảng ngày chọn</p></div>
+          <button
+            className="button button-secondary"
+            type="button"
+            disabled={loading || !report}
+            onClick={() => report && downloadCsv(
+              `bao-cao-${reportFrom}-${reportUntil}.csv`,
+              ["from", "until", "sales_total", "order_count", "paid_total", "unpaid_total", "low_stock_count"],
+              [[
+                reportFrom,
+                reportUntil,
+                Number(report.sales_total),
+                Number(report.order_count),
+                Number(report.paid_total),
+                Number(report.unpaid_total),
+                Number(report.low_stock_count),
+              ]],
+            )}
+          >
+            <Download size={15} /> Xuất CSV
+          </button>
         </div>
         <form
           className="inline-form"

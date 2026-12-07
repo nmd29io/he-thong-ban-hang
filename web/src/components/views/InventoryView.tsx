@@ -12,6 +12,7 @@ import type { ChangeEvent, RefObject } from "react";
 import { FormField } from "../FormField";
 import type { BulkReceiptLine, CatalogItem, LedgerEntry } from "../../lib/types";
 import { formatDate } from "../../lib/utils";
+import { downloadCsv } from "../../lib/csv";
 
 type InventoryViewProps = {
   catalog: CatalogItem[];
@@ -286,6 +287,24 @@ export function InventoryView({
       <section className="panel data-panel">
         <div className="panel-heading">
           <div><h2>Tồn kho theo SKU</h2><p>Khả dụng = tồn vật lý - tồn giữ</p></div>
+          <button
+            className="button button-secondary"
+            type="button"
+            onClick={() => downloadCsv(
+              "ton-kho.csv",
+              ["sku", "product_name", "variant_name", "on_hand", "reserved", "available"],
+              catalog.map((item) => [
+                item.sku,
+                item.productName,
+                item.variantName,
+                item.onHand,
+                item.reserved,
+                item.available,
+              ]),
+            )}
+          >
+            <Download size={15} /> Xuất CSV
+          </button>
         </div>
         <div className="table-scroll">
           <table>
