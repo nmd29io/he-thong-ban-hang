@@ -384,7 +384,7 @@ export default {
       return Response.json({ error: "GEMINI_API_KEY chưa được cấu hình." }, { status: 500 });
     }
 
-    const geminiModel = Deno.env.get("GEMINI_MODEL") ?? "gemini-2.5-flash";
+    const geminiModel = Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-latest";
 
     // ── Tool executor ─────────────────────────────────────────────────────────
     async function executeTool(
