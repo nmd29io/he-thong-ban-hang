@@ -293,12 +293,8 @@ function AppShell() {
       <LoginPage
         authError={authError}
         authBusy={authBusy}
-        onSignInWithPhone={signInWithPhone}
         onSignInWithEmail={signInWithEmail}
         onSendPasswordReset={sendPasswordResetEmail}
-        onSignUpWithPhone={signUpWithPhone}
-        onSendPhoneOtp={sendPhoneOtp}
-        onVerifyPhoneOtp={verifyPhoneOtp}
         onSignInWithGoogle={signInWithGoogle}
       />
     );

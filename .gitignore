@@ -3,4 +3,7 @@ supabase/.temp/
 supabase/.branches/
 .vercel
 .env*
+.kiro/
+*.docx
+/output/
 Duc.lnk
