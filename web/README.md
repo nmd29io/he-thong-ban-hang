@@ -22,7 +22,7 @@
 - Gợi ý bán chạy trong 90 ngày; khi chưa có dữ liệu bán, hiển thị sản phẩm còn hàng.
 - Storefront công khai tại `/shop`, có trang chi tiết riêng tại `/shop/product/<product-id>`, tìm kiếm sản phẩm, giỏ hàng và gửi đơn giao hàng không thanh toán trước.
 
-MVP này chưa tích hợp cổng thanh toán ngoài, đổi trả/hoàn tiền, loyalty hoặc gợi ý AI.
+Trợ lý AI hỗ trợ Gemini để phân tích dữ liệu cửa hàng và hai model Hugging Face ONNX Q4 (`Qwen2.5-0.5B-Instruct`, `Llama-3.2-1B-Instruct-ONNX`) chạy cục bộ trên CPU qua Transformers.js. Chế độ local không gửi câu hỏi lên Hugging Face, không truy cập dữ liệu nghiệp vụ và không lưu hội thoại lên máy chủ; model được tải lần đầu và lưu trong cache trình duyệt. Tạo hội thoại mới để chuyển model.
 
 ## Cấu trúc mã nguồn
 

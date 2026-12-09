@@ -196,6 +196,10 @@ Manager --> IntelligenceInsights
 Owner --> StoreAdministration
 Owner --> FinancialReporting
 Owner --> IntelligenceInsights
+Owner --> POSCheckout
+Owner --> OrderFulfillment
+Owner --> StockOperations
+Owner --> CatalogManagement
 
 System --> AutomatedGuards
 ```

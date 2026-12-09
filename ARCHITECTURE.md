@@ -108,7 +108,7 @@ Duyệt catalog không cần đăng nhập -> Tạo giỏ -> Đăng nhập tài 
 | `create-order` | `auth: "user"` | Kiểm tra quyền `sales.create`, xác thực payload giỏ hàng, gọi `create_and_reserve_order`. |
 | `manage-operations` | `auth: "user"` | Thực thi 6 actions: `inventory_movement`, `inventory_movement_batch` (tối đa 200 dòng, chạy song song 10 dòng/lần), `record_payment`, `confirm_order`, `complete_order`, `cancel_order`. |
 | `manage-members` | `auth: "user"` | Owner quản lý thành viên: `list` (kết hợp `auth.admin.listUsers`), `set` (tìm user qua email/phone và gọi `set_store_membership`). |
-| `ai-assistant` | `auth: "user"` | Trợ lý chỉ đọc doanh số, tồn kho và đơn hàng; giữ `thoughtSignature` giữa các lượt Gemini gọi tool. |
+| `ai-assistant` | `auth: "user"` | Chế độ Gemini phía server chỉ đọc doanh số, tồn kho và đơn hàng; giữ `thoughtSignature` giữa các lượt gọi tool. Các model Hugging Face ONNX Q4 chạy cục bộ trong Web Worker bằng Transformers.js, không truy cập dữ liệu cửa hàng. |
 | `storefront` | `auth: "none"` (`verify_jwt = false`) | Công khai: `catalog` (lấy danh mục + ảnh + tồn khả dụng tại cửa hàng/kho được owner cấu hình). Private: `checkout` (đọc Bearer token thủ công và gọi `create_storefront_order_for_user`). |
 
 ---

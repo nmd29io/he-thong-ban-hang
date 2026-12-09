@@ -42,7 +42,7 @@ export function IntelligenceView({
         <div>
           <h2>Trung tâm Trợ lý Vận hành (Operations Assistant)</h2>
           <p className="subtitle">
-            Hệ thống cố vấn rà soát rủi ro tồn kho, truy nguyên phả hệ, du hành thời gian và mô phỏng kịch bản có căn cứ dữ liệu thực tế.
+            Theo dõi cảnh báo tồn kho, xem lại lịch sử, truy nguồn thay đổi và thử các tình huống kinh doanh bằng dữ liệu hiện tại.
           </p>
         </div>
       </div>
@@ -55,7 +55,7 @@ export function IntelligenceView({
           onClick={() => setActiveTab("copilot")}
         >
           <Sparkles size={16} />
-          <span>Copilot & Thám tử rủi ro</span>
+          <span>Cảnh báo & gợi ý</span>
           {intelligence.anomalies.length > 0 && (
             <span className="tab-pill alert">{intelligence.anomalies.length}</span>
           )}
@@ -85,7 +85,7 @@ export function IntelligenceView({
           onClick={() => setActiveTab("firewall")}
         >
           <ShieldCheck size={16} />
-          <span>Tường lửa (Firewall)</span>
+          <span>Bảo vệ kho</span>
         </button>
       </div>
 
@@ -99,7 +99,7 @@ export function IntelligenceView({
             <div className="section-title-row">
               <div className="title-with-icon">
                 <AlertTriangle size={20} className="text-amber" />
-                <h3>Inventory Detective (Thám tử phát hiện rủi ro)</h3>
+                <h3>Thám tử tồn kho</h3>
               </div>
               <button
                 type="button"
@@ -107,18 +107,21 @@ export function IntelligenceView({
                 onClick={() => void intelligence.fetchAnomalies()}
                 disabled={intelligence.loadingAnomalies}
               >
-                Quét lại rủi ro
+                Quét cảnh báo
               </button>
             </div>
+            <p className="section-help">
+              Tự động tìm đơn hàng giữ kho quá lâu, hàng bị điều chỉnh giảm bất thường và mặt hàng sắp hết.
+            </p>
 
             {intelligence.loadingAnomalies ? (
-              <div className="loading-box">Đang rà soát và phân tích rủi ro kho...</div>
+              <div className="loading-box">Đang kiểm tra tồn kho và tìm cảnh báo...</div>
             ) : intelligence.anomalies.length === 0 ? (
               <div className="empty-alert-box">
                 <CheckCircle2 size={24} className="text-green" />
                 <div>
-                  <strong>Kho an toàn tuyệt đối</strong>
-                  <p>Không phát hiện zombie reservations, không có hao hụt bất thường, không có SKU sắp đứt hàng.</p>
+                  <strong>Hiện chưa phát hiện cảnh báo tồn kho</strong>
+                  <p>Không thấy đơn giữ hàng quá lâu, hao hụt bất thường hoặc mặt hàng sắp hết.</p>
                 </div>
               </div>
             ) : (
@@ -135,13 +138,13 @@ export function IntelligenceView({
                           {anomaly.severity === "critical" ? "Nghiêm trọng" : "Cảnh báo"}
                         </span>
                         <strong>
-                          {isZombie ? `Đơn ${orderNumber} đang giữ tồn kho` : anomaly.title}
+                          {isZombie ? `Đơn ${orderNumber} đang giữ hàng quá lâu` : anomaly.title}
                         </strong>
                       </div>
                       {isZombie ? (
                         <div className="anomaly-facts">
                           <span>SKU <strong>{String(meta.sku ?? "—")}</strong></span>
-                          <span>Giữ <strong>{String(meta.quantity ?? 0)} cái</strong></span>
+                          <span>Đang giữ <strong>{String(meta.quantity ?? 0)} cái</strong></span>
                           <span><strong>{String(meta.days_held ?? 0)} ngày</strong></span>
                         </div>
                       ) : (
@@ -179,7 +182,7 @@ export function IntelligenceView({
             <div className="section-title-row">
               <div className="title-with-icon">
                 <Sparkles size={20} className="text-purple" />
-                <h3>Business Copilot (Khuyến nghị kinh doanh có căn cứ)</h3>
+                <h3>Gợi ý kinh doanh</h3>
               </div>
               <button
                 type="button"
@@ -187,18 +190,21 @@ export function IntelligenceView({
                 onClick={() => void intelligence.fetchCopilotInsights()}
                 disabled={intelligence.loadingCopilot}
               >
-                Cập nhật khuyến nghị
+                Cập nhật gợi ý
               </button>
             </div>
+            <p className="section-help">
+              Gợi ý nhập hàng, xử lý hàng tồn lâu và theo dõi các đơn đã xác nhận hoặc đã giao nhưng khách chưa thanh toán đủ.
+            </p>
 
             {intelligence.loadingCopilot ? (
-              <div className="loading-box">Đang phân tích vận tốc bán hàng và tính toán khuyến nghị...</div>
+              <div className="loading-box">Đang phân tích tốc độ bán, tồn kho và công nợ...</div>
             ) : intelligence.copilotInsights.length === 0 ? (
               <div className="empty-alert-box">
                 <CheckCircle2 size={24} className="text-green" />
                 <div>
-                  <strong>Chỉ số kinh doanh ổn định</strong>
-                  <p>Không có tồn kho chết lâu ngày và chưa có mặt hàng nào cần đặt gấp.</p>
+                  <strong>Chưa có gợi ý ưu tiên</strong>
+                  <p>Hiện không thấy hàng tồn lâu, hàng sắp hết hoặc công nợ chưa thu cần xử lý trước.</p>
                 </div>
               </div>
             ) : (
@@ -212,13 +218,21 @@ export function IntelligenceView({
                             ? "Đề xuất nhập hàng"
                             : insight.category === "dead_stock"
                             ? "Xử lý hàng đọng"
-                            : "Thu hồi công nợ"}
+                            : "Đơn chưa thu đủ tiền"}
                         </span>
-                        <span className="priority-tag">Ưu tiên {insight.priority}</span>
+                        <span className="priority-tag">
+                          Mức ưu tiên {insight.priority === "high" ? "cao" : insight.priority === "medium" ? "trung bình" : insight.priority}
+                        </span>
                       </div>
-                      <h4>{insight.title}</h4>
+                      <h4>
+                        {insight.category === "dead_stock"
+                          ? insight.title.replace("Hàng đọng vốn không phát sinh đơn 60 ngày", "Hàng tồn lâu không bán trong 60 ngày")
+                          : insight.category === "uncollected_revenue"
+                          ? insight.title.replace("Công nợ đơn hàng chưa thu", "Đơn hàng chưa thanh toán đủ")
+                          : insight.title}
+                      </h4>
                       <div className="copilot-metrics">
-                        <strong>Dữ liệu căn cứ:</strong> {insight.metrics}
+                        <strong>Cơ sở số liệu:</strong> {insight.metrics}
                       </div>
                       <div className="copilot-action">
                         <strong>Hành động đề xuất:</strong> {insight.recommended_action}
@@ -594,47 +608,47 @@ export function IntelligenceView({
             <div className="section-title-row">
               <div className="title-with-icon">
                 <ShieldCheck size={20} className="text-green" />
-                <h3>Inventory Firewall: Trạng thái chốt chặn & Toàn vẹn giao dịch</h3>
+                <h3>Bảo vệ tồn kho và giao dịch</h3>
               </div>
             </div>
             <p className="section-help">
-              Tường lửa kho giám sát bảo vệ giao dịch ở tầng PostgreSQL engine, bảo đảm tính nhất quán toán học và concurrency-safe.
+              Các cơ chế dưới đây giúp số lượng tồn kho luôn chính xác, lịch sử không bị thay đổi và đơn hàng không giữ kho lâu quá mức.
             </p>
 
             <div className="firewall-grid">
               <div className="firewall-card status-active">
                 <div className="firewall-card-icon"><ShieldCheck size={28} /></div>
                 <div className="firewall-card-body">
-                  <h4>1. Overdraft & Negative Stock Protection</h4>
-                  <p>Bảo vệ tuyệt đối: Mọi lệnh trừ kho hoặc đặt giữ đều khóa dòng với `FOR UPDATE` theo thứ tự xác định (Deterministic order) chống Deadlock và không bao giờ cho phép tồn âm.</p>
-                  <span className="firewall-tag active">ĐANG BẬT & BẢO VỆ 100%</span>
+                  <h4>1. Không cho tồn kho âm</h4>
+                  <p>Khi bán hoặc giữ hàng, hệ thống kiểm tra số lượng còn khả dụng để không thể xuất kho hoặc giữ kho vượt quá số hàng thực tế.</p>
+                  <span className="firewall-tag active">ĐANG BẢO VỆ</span>
                 </div>
               </div>
 
               <div className="firewall-card status-active">
                 <div className="firewall-card-icon"><History size={28} /></div>
                 <div className="firewall-card-body">
-                  <h4>2. Append-Only Tamper-Proof Audit Trigger</h4>
-                  <p>Mọi bản ghi sự kiện `audit_events` và `inventory_ledger` đều được bảo vệ bởi trigger cấp database chặn lệnh UPDATE/DELETE, chống gian lận kiểm kê.</p>
-                  <span className="firewall-tag active">BẢO VỆ BẤT BIẾN</span>
+                  <h4>2. Giữ lại lịch sử nhập xuất</h4>
+                  <p>Mỗi lần nhập, xuất, điều chỉnh hoặc hủy đơn đều được ghi lại. Lịch sử này không thể sửa hoặc xóa để tiện đối chiếu kiểm kho.</p>
+                  <span className="firewall-tag active">LỊCH SỬ ĐƯỢC BẢO VỆ</span>
                 </div>
               </div>
 
               <div className="firewall-card status-active">
                 <div className="firewall-card-icon"><AlertTriangle size={28} /></div>
                 <div className="firewall-card-body">
-                  <h4>3. Zombie Reservation Auto-Quarantine</h4>
-                  <p>Tự động phát hiện các đơn hàng online hoặc quầy giam giữ tồn kho quá 48h/7 ngày và cung cấp cơ chế 1-click giải phóng an toàn.</p>
-                  <span className="firewall-tag active">TỰ ĐỘNG QUÉT</span>
+                  <h4>3. Tìm đơn giữ hàng quá lâu</h4>
+                  <p>Hệ thống phát hiện đơn online chờ xác nhận quá 2 ngày hoặc đơn đã xác nhận chưa giao quá 7 ngày. Nhân viên có thể hủy đơn để trả hàng về kho khả dụng.</p>
+                  <span className="firewall-tag active">ĐANG THEO DÕI TỰ ĐỘNG</span>
                 </div>
               </div>
 
               <div className="firewall-card status-active">
                 <div className="firewall-card-icon"><Boxes size={28} /></div>
                 <div className="firewall-card-body">
-                  <h4>4. Ledger Continuity & Balance Reconciler</h4>
-                  <p>So khớp tức thời giữa tổng biến động sổ kho (`inventory_ledger.quantity_delta`) và tồn thực tế (`inventory_balances.on_hand`). Đảm bảo độ lệch bằng 0.</p>
-                  <span className="firewall-tag active">KHỚP TOÀN BỘ SỔ KHO</span>
+                  <h4>4. Kiểm tra số tồn với lịch sử</h4>
+                  <p>Số tồn hiện tại được đối chiếu với nhật ký nhập, xuất và điều chỉnh. Ví dụ: nhập 100, bán 30, điều chỉnh bớt 5 thì tồn còn phải là 65.</p>
+                  <span className="firewall-tag active">ĐANG ĐỐI CHIẾU TỰ ĐỘNG</span>
                 </div>
               </div>
             </div>

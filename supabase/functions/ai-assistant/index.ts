@@ -328,7 +328,11 @@ export default {
     let convId = conversation_id;
 
     if (!convId) {
-      const title = message.trim().slice(0, 80);
+      const normalizedMessage = message.trim().replace(/\s+/g, " ");
+      const firstSentence = normalizedMessage.match(/^.*?[.!?](?:\s|$)/)?.[0].trim() ?? normalizedMessage;
+      const title = firstSentence.length > 60
+        ? `${firstSentence.slice(0, 59).trimEnd()}…`
+        : firstSentence;
       const { data: newConv, error: convErr } = await ctx.supabaseAdmin
         .from("ai_conversations")
         .insert({ user_id: userId, store_id, title })
@@ -384,7 +388,7 @@ export default {
       return Response.json({ error: "GEMINI_API_KEY chưa được cấu hình." }, { status: 500 });
     }
 
-    const geminiModel = Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-latest";
+    const geminiModel = Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-lite-latest";
 
     // ── Tool executor ─────────────────────────────────────────────────────────
     async function executeTool(
@@ -630,17 +634,35 @@ export default {
             const geminiUrl =
               `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:streamGenerateContent?alt=sse`;
 
-            const geminiRes = await fetch(geminiUrl, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "x-goog-api-key": geminiKey,
-              },
-              body: JSON.stringify(geminiBody),
-            });
+            let geminiRes: Response | undefined;
+            for (let attempt = 0; attempt < 3; attempt++) {
+              geminiRes = await fetch(geminiUrl, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "x-goog-api-key": geminiKey,
+                },
+                body: JSON.stringify(geminiBody),
+              });
+
+              if (geminiRes.ok || geminiRes.status !== 503 || attempt === 2) break;
+              await geminiRes.body?.cancel();
+              await new Promise((resolve) => setTimeout(resolve, 750 * (attempt + 1)));
+            }
+
+            if (!geminiRes) {
+              write(sseEvent("error", { error: "Không thể kết nối tới dịch vụ AI. Vui lòng thử lại." }));
+              return;
+            }
 
             if (!geminiRes.ok) {
               const errText = await geminiRes.text();
+              if (geminiRes.status === 503) {
+                write(sseEvent("error", {
+                  error: "Dịch vụ AI đang quá tải. Hệ thống đã thử kết nối lại nhưng chưa thành công. Vui lòng thử lại sau ít phút.",
+                }));
+                return;
+              }
               write(sseEvent("error", { error: `Gemini API lỗi (${geminiRes.status}): ${errText.slice(0, 200)}` }));
               return;
             }

@@ -1,6 +1,6 @@
 begin;
 
-select plan(47);
+select plan(48);
 
 insert into auth.users (
     id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -367,7 +367,7 @@ update test_ids
        )),
        '90000000-0000-0000-0000-000000000001',
        null,
-       0,
+        250,
        'cash',
        '94000000-0000-0000-0000-000000000003'
    );
@@ -395,6 +395,23 @@ select is(
     'cancelled',
     'cancelled order status is persisted'
 );
+
+select is(
+    (select sum(amount) from public.payments
+      where order_id = (select second_order_id from test_ids)
+        and status = 'succeeded'),
+    250::numeric,
+    'cancelling a paid order keeps its recorded payment'
+);
+
+-- The online store uses a single warehouse. Assign it for this test transaction.
+update public.stores
+   set storefront_warehouse_id = null
+ where storefront_warehouse_id is not null;
+
+update public.stores
+   set storefront_warehouse_id = '92000000-0000-0000-0000-000000000001'
+ where id = '91000000-0000-0000-0000-000000000001';
 
 set local request.jwt.claim.role = 'service_role';
 
@@ -499,7 +516,7 @@ select is(
         now() + interval '1 day'
     )),
     1000::numeric,
-    'report totals succeeded payments for included orders'
+    'report includes succeeded payments from approved orders and excludes cancelled orders'
 );
 
 select is(

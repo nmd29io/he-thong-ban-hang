@@ -1,5 +1,12 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { supabase } from "../lib/supabase";
+import {
+  AI_MODEL_STORAGE_KEY,
+  AI_MODELS,
+  DEFAULT_AI_MODEL_ID,
+  isAiModelId,
+  type AiModelId,
+} from "../lib/aiModels";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -19,6 +26,14 @@ export interface AiConversation {
   id: string;
   title: string | null;
   created_at: string;
+  updated_at: string;
+}
+
+interface LocalWorkerMessage {
+  type: "progress" | "delta" | "complete" | "error";
+  requestId: string;
+  message?: string;
+  text?: string;
 }
 
 interface UseAiAssistantOptions {
@@ -34,14 +49,30 @@ export function useAiAssistant({ storeId, warehouseId }: UseAiAssistantOptions) 
   const [conversations, setConversations] = useState<AiConversation[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [modelId, setModelIdState] = useState<AiModelId>(() => {
+    const storedModelId = window.localStorage.getItem(AI_MODEL_STORAGE_KEY);
+    return isAiModelId(storedModelId) ? storedModelId : DEFAULT_AI_MODEL_ID;
+  });
+  const [modelStatus, setModelStatus] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const workerRef = useRef<Worker | null>(null);
 
-  // Abort any in-flight stream on unmount
+  useEffect(() => {
+    window.localStorage.setItem(AI_MODEL_STORAGE_KEY, modelId);
+  }, [modelId]);
+
+  // Abort in-flight work on unmount.
   useEffect(() => {
     return () => {
       abortRef.current?.abort();
+      workerRef.current?.terminate();
     };
   }, []);
+
+  const setModelId = useCallback((nextModelId: AiModelId) => {
+    if (loading || messages.length > 0) return;
+    setModelIdState(nextModelId);
+  }, [loading, messages.length]);
 
   // ── Fetch conversation list for the sidebar ──────────────────────────────
   const fetchConversations = useCallback(async () => {
@@ -49,7 +80,7 @@ export function useAiAssistant({ storeId, warehouseId }: UseAiAssistantOptions) 
     try {
       const { data } = await supabase
         .from("ai_conversations")
-        .select("id, title, created_at")
+        .select("id, title, created_at, updated_at")
         .eq("store_id", storeId)
         .order("updated_at", { ascending: false })
         .limit(30);
@@ -61,6 +92,7 @@ export function useAiAssistant({ storeId, warehouseId }: UseAiAssistantOptions) 
 
   // ── Load messages for an existing conversation ───────────────────────────
   const loadConversation = useCallback(async (convId: string) => {
+    abortRef.current?.abort();
     setLoadingHistory(true);
     try {
       const { data } = await supabase
@@ -82,6 +114,7 @@ export function useAiAssistant({ storeId, warehouseId }: UseAiAssistantOptions) 
             }))
         );
         setConversationId(convId);
+        setModelIdState(DEFAULT_AI_MODEL_ID);
       }
     } finally {
       setLoadingHistory(false);
@@ -93,12 +126,15 @@ export function useAiAssistant({ storeId, warehouseId }: UseAiAssistantOptions) 
     abortRef.current?.abort();
     setMessages([]);
     setConversationId(null);
+    setModelStatus(null);
   }, []);
 
   // ── Send a message ───────────────────────────────────────────────────────
   const sendMessage = useCallback(
     async (text: string) => {
       if (!text.trim() || loading) return;
+      const selectedModel = AI_MODELS.find((model) => model.id === modelId);
+      if (!selectedModel) throw new Error("Mô hình AI không hợp lệ.");
 
       // Optimistic: append user bubble
       const userMsg: ChatMessage = {
@@ -118,12 +154,116 @@ export function useAiAssistant({ storeId, warehouseId }: UseAiAssistantOptions) 
 
       setMessages((prev) => [...prev, userMsg, assistantPlaceholder]);
       setLoading(true);
+      setModelStatus(null);
 
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
 
       try {
+        if (selectedModel.provider === "local") {
+          const worker = workerRef.current ?? new Worker(
+            new URL("../workers/hfAssistant.worker.ts", import.meta.url),
+            { type: "module" }
+          );
+          workerRef.current = worker;
+
+          const requestId = crypto.randomUUID();
+          const localMessages = [
+            {
+              role: "system" as const,
+              content:
+                "Bạn là trợ lý AI chạy cục bộ. Trả lời bằng tiếng Việt, rõ ràng và trung thực. " +
+                "Bạn không được truy cập dữ liệu cửa hàng, doanh số hay tồn kho. Nếu được hỏi " +
+                "về dữ liệu đó, hãy nói rằng chế độ local không có quyền truy cập và đề nghị " +
+                "chuyển sang Gemini.",
+            },
+            ...messages
+              .filter((msg) => !msg.streaming && !msg.error)
+              .slice(-10)
+              .map(({ role, content }) => ({ role, content })),
+            { role: "user" as const, content: text.trim() },
+          ];
+
+          const responseText = await new Promise<string>((resolve, reject) => {
+            let streamedText = "";
+
+            function cleanup() {
+              worker.removeEventListener("message", handleMessage);
+              worker.removeEventListener("error", handleWorkerError);
+              worker.removeEventListener("messageerror", handleWorkerMessageError);
+              controller.signal.removeEventListener("abort", handleAbort);
+            }
+
+            function handleMessage(event: MessageEvent<LocalWorkerMessage>) {
+              if (event.data.requestId !== requestId) return;
+              if (event.data.type === "progress") {
+                setModelStatus(event.data.message ?? "Đang chạy mô hình ONNX trên CPU...");
+                return;
+              }
+              if (event.data.type === "delta") {
+                streamedText += event.data.text ?? "";
+                setModelStatus(null);
+                setMessages((prev) =>
+                  prev.map((msg) =>
+                    msg.id === assistantMsgId
+                      ? { ...msg, content: streamedText, streaming: true }
+                      : msg
+                  )
+                );
+                return;
+              }
+              cleanup();
+              if (event.data.type === "complete" && event.data.text) {
+                resolve(event.data.text);
+              } else {
+                reject(new Error(event.data.message ?? "Không thể chạy mô hình ONNX."));
+              }
+            }
+
+            function handleWorkerError(event: ErrorEvent) {
+              cleanup();
+              worker.terminate();
+              if (workerRef.current === worker) workerRef.current = null;
+              reject(new Error(event.message || "Worker mô hình ONNX đã dừng bất thường."));
+            }
+
+            function handleWorkerMessageError() {
+              cleanup();
+              worker.terminate();
+              if (workerRef.current === worker) workerRef.current = null;
+              reject(new Error("Không đọc được phản hồi từ worker mô hình ONNX."));
+            }
+
+            function handleAbort() {
+              cleanup();
+              worker.terminate();
+              if (workerRef.current === worker) workerRef.current = null;
+              reject(new DOMException("Đã hủy.", "AbortError"));
+            }
+
+            worker.addEventListener("message", handleMessage);
+            worker.addEventListener("error", handleWorkerError);
+            worker.addEventListener("messageerror", handleWorkerMessageError);
+            controller.signal.addEventListener("abort", handleAbort, { once: true });
+            worker.postMessage({
+              type: "generate",
+              requestId,
+              modelId: selectedModel.id,
+              messages: localMessages,
+            });
+          });
+
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg.id === assistantMsgId
+                ? { ...msg, content: responseText, streaming: false }
+                : msg
+            )
+          );
+          return;
+        }
+
         const { data: { session } } = await supabase.auth.getSession();
         if (!session) throw new Error("Chưa đăng nhập.");
 
@@ -269,9 +409,10 @@ export function useAiAssistant({ storeId, warehouseId }: UseAiAssistantOptions) 
         );
       } finally {
         setLoading(false);
+        setModelStatus(null);
       }
     },
-    [loading, storeId, warehouseId, conversationId, fetchConversations]
+    [loading, messages, modelId, storeId, warehouseId, conversationId, fetchConversations]
   );
 
   // ── Delete a conversation ────────────────────────────────────────────────
@@ -285,16 +426,34 @@ export function useAiAssistant({ storeId, warehouseId }: UseAiAssistantOptions) 
     [conversationId, fetchConversations, newConversation]
   );
 
+  const renameConversation = useCallback(async (convId: string, title: string) => {
+    const { error } = await supabase
+      .from("ai_conversations")
+      .update({ title })
+      .eq("id", convId);
+    if (error) throw error;
+
+    setConversations((current) =>
+      current.map((conversation) =>
+        conversation.id === convId ? { ...conversation, title } : conversation
+      )
+    );
+  }, []);
+
   return {
     messages,
+    modelId,
+    modelStatus,
     conversationId,
     conversations,
     loading,
     loadingHistory,
     sendMessage,
+    setModelId,
     fetchConversations,
     loadConversation,
     newConversation,
     deleteConversation,
+    renameConversation,
   };
 }
