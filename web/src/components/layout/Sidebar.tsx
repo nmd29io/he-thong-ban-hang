@@ -26,7 +26,7 @@ type SidebarProps = {
   screen: Screen;
   setScreen: (screen: Screen) => void;
   clearMessages: () => void;
-  orders: { length: number };
+  orderCount: number | null;
   activeStore: StoreOption | undefined;
   warehouses: WarehouseOption[];
   selectedWarehouseId: string;
@@ -41,7 +41,7 @@ export function Sidebar({
   screen,
   setScreen,
   clearMessages,
-  orders,
+  orderCount,
   activeStore,
   warehouses,
   selectedWarehouseId,
@@ -112,7 +112,7 @@ export function Sidebar({
         >
           {item.icon}
           <span>{item.label}</span>
-          {item.id === "orders" && <span className="nav-count">{orders.length}</span>}
+          {item.id === "orders" && <span className="nav-count" aria-live="polite">{orderCount ?? "…"}</span>}
         </button>
       ))}
       <div className="sidebar-bottom">

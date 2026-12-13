@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { invokeEdgeFunction } from "../lib/edge-functions";
 import type { CartLine, CatalogItem, Notice, Payment } from "../lib/types";
 import { errorText } from "../lib/utils";
@@ -21,6 +21,21 @@ export function useCart(
   const [creatingOrder, setCreatingOrder] = useState(false);
 
   const pendingOrderRef = useRef<{ signature: string; key: string } | null>(null);
+
+  // A refresh temporarily clears the warehouse while permissions are revalidated.
+  const cartLocation = useRef("");
+  useEffect(() => {
+    if (userId && (!selectedStoreId || !selectedWarehouseId)) return;
+    const location = userId ? [userId, selectedStoreId, selectedWarehouseId].join(":") : "";
+    if (cartLocation.current && cartLocation.current !== location) {
+      pendingOrderRef.current = null;
+      setCart([]);
+      setSelectedCustomerId("");
+      setInitialPaidAmount("0");
+      setInitialPaymentMethod("cash");
+    }
+    cartLocation.current = location;
+  }, [userId, selectedStoreId, selectedWarehouseId]);
 
   const cartDetails = useMemo(
     () =>

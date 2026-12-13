@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { activeSelection } from "../lib/storeSelection";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import type { Membership, StoreOption, WarehouseOption } from "../lib/types";
 import { errorText } from "../lib/utils";
@@ -12,14 +13,15 @@ export function useStoreAccess(userId: string | null) {
   const [accessLoading, setAccessLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const sequence = useRef(0);
+  const [accessVersion, setAccessVersion] = useState(0);
   const loadStoreAccess = useCallback(async (uid: string) => {
+    const request = ++sequence.current;
     setAccessLoading(true);
     setError("");
     setMemberships([]);
     setStores([]);
-    setSelectedStoreId("");
     setWarehouses([]);
-    setSelectedWarehouseId("");
     try {
       const membershipResult = await supabase
         .from("store_memberships")
@@ -27,6 +29,7 @@ export function useStoreAccess(userId: string | null) {
         .eq("user_id", uid)
         .eq("is_active", true)
         .order("created_at");
+      if (request !== sequence.current) return [];
       if (membershipResult.error) throw membershipResult.error;
 
       const membershipRows = membershipResult.data ?? [];
@@ -46,16 +49,21 @@ export function useStoreAccess(userId: string | null) {
         .in("id", storeIds)
         .eq("is_active", true)
         .order("name");
+      if (request !== sequence.current) return [];
       if (storeResult.error) throw storeResult.error;
       const availableStores = storeResult.data ?? [];
       setStores(availableStores);
-      setSelectedStoreId(availableStores[0]?.id ?? "");
+      setSelectedStoreId(current => activeSelection(availableStores, current));
+      setAccessVersion(request);
       return availableStores;
     } catch (loadError) {
+      if (request !== sequence.current) return [];
+      setSelectedStoreId("");
+      setSelectedWarehouseId("");
       setError(errorText(loadError, "Không tải được quyền truy cập cửa hàng."));
       return [];
     } finally {
-      setAccessLoading(false);
+      if (request === sequence.current) setAccessLoading(false);
     }
   }, []);
 
@@ -87,8 +95,14 @@ export function useStoreAccess(userId: string | null) {
   }, [loadStoreAccess, userId]);
 
   useEffect(() => {
+    const generation = ++sequence.current;
     if (userId) {
-      void Promise.resolve().then(() => loadStoreAccess(userId));
+      void Promise.resolve().then(() => {
+        if (generation !== sequence.current) return;
+        setSelectedStoreId("");
+        setSelectedWarehouseId("");
+        return loadStoreAccess(userId);
+      });
     } else {
       void Promise.resolve().then(() => {
         setMemberships([]);
@@ -102,7 +116,7 @@ export function useStoreAccess(userId: string | null) {
   }, [loadStoreAccess, userId]);
 
   useEffect(() => {
-    if (!selectedStoreId) return;
+    if (!selectedStoreId || accessLoading) return;
     let alive = true;
     void supabase
       .from("warehouses")
@@ -118,21 +132,19 @@ export function useStoreAccess(userId: string | null) {
         }
         const rows = data ?? [];
         setWarehouses(rows);
-        setSelectedWarehouseId((current) =>
-          rows.some((w) => w.id === current) ? current : rows[0]?.id ?? "",
-        );
+        setSelectedWarehouseId(current => activeSelection(rows, current));
       });
     return () => {
       alive = false;
     };
-  }, [selectedStoreId]);
+  }, [selectedStoreId, accessLoading, accessVersion]);
 
   return {
     stores,
     selectedStoreId,
     setSelectedStoreId,
     warehouses,
-    selectedWarehouseId,
+    selectedWarehouseId: warehouses.some(w => w.id === selectedWarehouseId) ? selectedWarehouseId : "",
     setSelectedWarehouseId,
     memberships,
     accessLoading,

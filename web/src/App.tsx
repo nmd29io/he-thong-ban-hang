@@ -343,7 +343,7 @@ function AppShell() {
         screen={activeScreen}
         setScreen={setScreen}
         clearMessages={clearMessages}
-        orders={storeData.orders}
+        orderCount={storeData.isFetching ? null : storeData.orders.length}
         activeStore={activeStore}
         warehouses={warehouses}
         selectedWarehouseId={selectedWarehouseId}
@@ -457,6 +457,7 @@ function AppShell() {
 
         {activeScreen === "orders" && (
           <OrdersView
+            refreshing={storeData.isFetching}
             orders={storeData.orders}
             customers={storeData.customers}
             payments={storeData.payments}

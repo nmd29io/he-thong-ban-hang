@@ -138,9 +138,17 @@ Duyệt catalog không cần đăng nhập -> Tạo giỏ -> Đăng nhập tài 
 
 - **Kiểm thử Typescript & Vite**: `pnpm build` (Chạy tại repo root: `tsc -b && vite build`).
 - **Kiểm tra Lint**: `pnpm lint` (Oxlint trong `web/`).
-- **Kiểm thử Database**: `supabase test db --local supabase/tests/sales_mvp.sql` (Khai báo `plan(47)` kiểm thử toàn bộ RPCs bán hàng, kho, phân quyền, audit và engine phân tích).
+- **Kiểm thử Database**: `supabase test db --local supabase/tests/sales_mvp.sql` (Khai báo `plan(48)` kiểm thử toàn bộ RPCs bán hàng, kho, phân quyền, audit và engine phân tích).
 - **Quy tắc quan trọng**:
   - Không sửa các file migration cũ đã áp dụng lên production; luôn tạo migration mới có timestamp: `supabase migration new <name>`.
   - Cập nhật thủ công `web/src/lib/database.types.ts` và `web/src/lib/types.ts` khi bổ sung RPC hoặc bảng.
   - Cập nhật tài liệu tiếng Việt (`web/README.md`, `PROGRESS.md`, `ARCHITECTURE.md`) khi thay đổi hành vi hệ thống.
 - Xem mô hình Use Case trong `USE_CASES.md`.
+
+## Đồng bộ và kiểm tra giao dịch
+
+- Khi tải lại quyền, ứng dụng giữ cửa hàng và kho còn hợp lệ. Nếu chuyển địa điểm, giỏ POS cũ được đặt lại.
+- Các thẻ cùng nguồn dùng BroadcastChannel theo cửa hàng để báo thay đổi. Mỗi thẻ tải lại dữ liệu theo quyền riêng. Hai bộ đếm cùng báo đang cập nhật trong lúc truy vấn.
+- Nhật ký tìm cả order_number trong dữ liệu trước, sau và metadata của tối đa 150 sự kiện đã tải.
+- Shop dùng chung quy tắc kiểm tra số điện thoại giữa trình duyệt và Edge Function. Kiểm tra định dạng không xác minh chủ thuê bao.
+- Với câu hỏi số dư hiện tại có một SKU rõ ràng và quyền xem tồn, ai-assistant đọc số dư kho bằng phiên có RLS. Các câu hỏi khác dùng mô hình. Nếu mô hình trả rỗng, hàm thử thêm một lượt không gọi công cụ.
