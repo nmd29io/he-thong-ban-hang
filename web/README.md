@@ -214,3 +214,9 @@ Nếu tài khoản đã tồn tại trong Supabase Auth, script giữ nguyên m�
 - Đơn mới giữ tồn; hoàn tất đơn mới trừ tồn vật lý và ghi sổ bán. Hủy đơn đã xác nhận sẽ nhả lượng tồn được giữ.
 - Nhập kho hàng loạt chỉ tạo phiếu nhập tăng tồn; điều chỉnh tăng/giảm vẫn dùng form biến động đơn lẻ. CSV UTF-8 dùng hai cột `sku,quantity`; lý do/chứng từ nhập dùng chung cho cả lô. Mỗi lô tối đa 200 dòng, số lượng phải là số nguyên dương. Dòng lỗi không làm mất các dòng đã ghi thành công và có thể thử lại an toàn.
 - Hạn mức giao diện hiện tải tối đa 250 đơn, 500 khách hàng và 100 biến động kho gần nhất mỗi lần.
+
+### Kiểm thử hồi quy bán hàng
+
+Từ thư mục gốc, dùng Node.js 24 và chạy `node --test tests/store-regressions.mjs`. Bộ kiểm thử dùng dữ liệu giả lập cho Supabase và Gemini. Không cần tài khoản demo hoặc khóa API.
+
+Khi kiểm thử tích hợp, chọn cùng cửa hàng trên hai thẻ. Sau khi tạo đơn thử, chờ chỉ báo cập nhật kết thúc và so số lượng đơn ở cả hai thẻ. Bấm Làm mới để kiểm tra cửa hàng và kho. Tìm mã đơn đầy đủ trong Nhật ký sự kiện. Kiểm tra Shop từ chối số toàn 0 rồi hỏi trợ lý về số dư của một SKU cụ thể. Đối chiếu với Tồn kho trước khi kết luận.

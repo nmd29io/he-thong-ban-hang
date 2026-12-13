@@ -16,6 +16,7 @@
  *   event: error   data: {"error": "..."}
  */
 
+import { requestedBalanceSku, balanceText } from "./stock.ts";
 import { withSupabase } from "@supabase/server";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -382,6 +383,31 @@ export default {
     // Add current user message
     history.push({ role: "user", parts: [{ text: message.trim() }] });
 
+    // Resolve precise stock questions with the caller's RLS context, never the admin client.
+    const sku = requestedBalanceSku(message);
+    if (sku && (membership.role === "owner" || membership.permissions.includes("inventory.read"))) {
+      const { data: variant, error: variantError } = await ctx.supabase
+        .from("product_variants").select("id,sku").eq("sku", sku).maybeSingle();
+      if (variantError) return Response.json({ error: "Không đọc được danh mục SKU." }, { status: 503 });
+      if (variant) {
+        const { data: balance, error: balanceError } = await ctx.supabase
+          .from("inventory_balances").select("on_hand,reserved")
+          .eq("warehouse_id", warehouse_id).eq("variant_id", variant.id).maybeSingle();
+        if (balanceError) return Response.json({ error: "Không đọc được số dư kho." }, { status: 503 });
+        const text = balance
+          ? balanceText(variant.sku, balance)
+          : "Chưa có số dư hiển thị cho SKU này trong kho đang chọn.";
+        const used = ["inventory_balance"];
+        const { error: saveError } = await ctx.supabaseAdmin.from("ai_messages").insert({
+          conversation_id: convId, role: "assistant", content: text, tool_calls_used: used,
+        });
+        if (saveError) return Response.json({ error: "Không lưu được phản hồi." }, { status: 500 });
+        return new Response(sseEvent("delta", { text }) +
+          sseEvent("done", { conversation_id: convId, tool_calls_used: used }),
+          { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" } });
+      }
+    }
+
     // ── Gemini API key & model ────────────────────────────────────────────────
     const geminiKey = Deno.env.get("GEMINI_API_KEY");
     if (!geminiKey) {
@@ -620,10 +646,10 @@ export default {
             const geminiBody = {
               system_instruction: { parts: [{ text: buildSystemPrompt(storeName) }] },
               contents: history,
-              tools: TOOLS,
-              toolConfig: {
-                functionCallingConfig: { mode: isLastRound ? "NONE" : "AUTO" },
-              },
+              ...(!isLastRound && {
+                tools: TOOLS,
+                toolConfig: { functionCallingConfig: { mode: "AUTO" } },
+              }),
               generationConfig: {
                 temperature: 0.3,
                 maxOutputTokens: 2048,
@@ -682,17 +708,15 @@ export default {
 
             outer: while (true) {
               const { done, value } = await reader.read();
-              if (done) break;
-
-              buf += dec.decode(value, { stream: true });
+              buf += done ? dec.decode() + "\n" : dec.decode(value, { stream: true });
 
               // SSE lines
               const lines = buf.split("\n");
               buf = lines.pop() ?? "";
 
               for (const line of lines) {
-                if (!line.startsWith("data: ")) continue;
-                const raw = line.slice(6).trim();
+                if (!line.startsWith("data:")) continue;
+                const raw = line.slice(5).trim();
                 if (raw === "[DONE]") break outer;
 
                 let chunk: GeminiStreamChunk;
@@ -723,17 +747,21 @@ export default {
                   }
                 }
               }
+              if (done) break;
             }
 
-            if (roundText.length === 0 && roundFunctionCalls.length === 0) {
-              write(sseEvent("error", { error: "Mô hình không trả về dữ liệu. Vui lòng thử lại." }));
-              return;
+            if (!roundText.trim() && !roundFunctionCalls.length && !isLastRound) {
+              // Retry once with tools disabled when the provider returns no usable content.
+              round = 3;
+              continue;
             }
 
             // If Gemini produced text without tool calls → done
             if (roundFunctionCalls.length === 0) {
               break;
             }
+
+            if (isLastRound) break;
 
             // Execute tool calls, notify client and build function response parts
             const functionResponseParts: GeminiPart[] = [];
@@ -770,7 +798,7 @@ export default {
           // Persist the assistant reply
           const finalText = fullAssistantText.trim();
           if (!finalText) {
-            write(sseEvent("error", { error: "Mô hình không trả về văn bản. Vui lòng thử lại." }));
+            write(sseEvent("error", { error: "Chưa nhận được câu trả lời. Hãy thử lại hoặc mở Tồn kho và Báo cáo để xem dữ liệu gốc." }));
             return;
           }
 

@@ -2,7 +2,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import type { Permission, Payment, Report, Recommendation, Order, AuditEvent } from "../lib/types";
 import { dateInputValue } from "../lib/utils";
-import { useState } from "react";
+import { notifyStore } from "../lib/storeSync";
+import { useEffect, useState } from "react";
 
 export function useStoreData(
   userId: string | null,
@@ -50,6 +51,7 @@ export function useStoreData(
   const {
     data,
     isLoading: loading,
+    isFetching,
     error: rawError,
     dataUpdatedAt,
     refetch,
@@ -173,8 +175,18 @@ export function useStoreData(
     },
   });
 
+  useEffect(() => {
+    if (!isReady || typeof BroadcastChannel === "undefined") return;
+    const channel = new BroadcastChannel("sales-store:" + selectedStoreId);
+    channel.onmessage = () => {
+      void queryClient.invalidateQueries({ queryKey: ["store-data", userId, selectedStoreId] });
+    };
+    return () => channel.close();
+  }, [queryClient, userId, selectedStoreId, isReady]);
+
   function invalidateData() {
-    void queryClient.invalidateQueries({ queryKey });
+    void queryClient.invalidateQueries({ queryKey: ["store-data", userId, selectedStoreId] });
+    notifyStore(selectedStoreId);
   }
 
   const lastUpdated = dataUpdatedAt ? new Date(dataUpdatedAt) : null;
@@ -192,6 +204,7 @@ export function useStoreData(
     report: data?.report ?? null,
     auditEvents: data?.auditEvents ?? [],
     loading,
+    isFetching,
     error,
     lastUpdated,
     refetch: () => void refetch(),

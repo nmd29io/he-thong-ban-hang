@@ -13,6 +13,7 @@ type OrdersViewProps = {
   paymentsByOrder: Map<string, number>;
   customerById: Map<string, string | null>;
   loading: boolean;
+  refreshing: boolean;
   canManageOrders: boolean;
   canManagePayments: boolean;
   canViewPayments: boolean;
@@ -32,6 +33,7 @@ type OrdersViewProps = {
 export function OrdersView({
   orders,
   loading,
+  refreshing,
   canManageOrders,
   canManagePayments,
   canViewPayments,
@@ -85,7 +87,7 @@ export function OrdersView({
     <section className="panel data-panel">
       <div className="panel-heading">
         <div><h2>Lịch sử đơn hàng</h2><p>Hiển thị tối đa 250 đơn gần nhất của cửa hàng</p></div>
-        <span className="subtle-count">{orders.length} đơn</span>
+        <span className="subtle-count" aria-live="polite">{refreshing ? "Đang cập nhật…" : orders.length + " đơn"}</span>
       </div>
       <div className="table-scroll">
         <table>

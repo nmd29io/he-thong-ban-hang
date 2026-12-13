@@ -1,3 +1,5 @@
+import { validDeliveryPhone } from "../../../../supabase/functions/_shared/phone.ts";
+import { notifyStore } from "../../lib/storeSync";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -304,6 +306,10 @@ export function StorefrontPage({ accountName, onOpenProfile }: StorefrontPagePro
       cartHasInsufficientStock ||
       checkoutBusy
     ) return;
+    if (!validDeliveryPhone(customerPhone)) {
+      setCheckoutError("Số điện thoại không hợp lệ. Nhập số trong nước 10–11 chữ số hoặc số quốc tế bắt đầu bằng +.");
+      return;
+    }
     setCheckoutBusy(true);
     setCheckoutError("");
 
@@ -333,6 +339,7 @@ export function StorefrontPage({ accountName, onOpenProfile }: StorefrontPagePro
         throw new Error("Máy chủ chưa trả về mã đơn hàng. Vui lòng kiểm tra lại trạng thái đơn.");
       }
       setOrderNumber(result.order_number.trim());
+      notifyStore(data.storeId);
       void queryClient.invalidateQueries({ queryKey: ["storefront-catalog"] });
       void queryClient.invalidateQueries({ queryKey: ["profile-shop-orders"] });
       setCart([]);

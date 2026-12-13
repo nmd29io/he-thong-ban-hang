@@ -1,4 +1,4 @@
-import "@supabase/functions-js/edge-runtime.d.ts";
+import { validDeliveryPhone } from "../_shared/phone.ts";
 import { withSupabase } from "@supabase/server";
 
 type StorefrontItem = {
@@ -51,8 +51,7 @@ function parseBody(value: unknown): StorefrontBody | null {
     customer_name.trim().length < 1 ||
     customer_name.trim().length > 120 ||
     typeof customer_phone !== "string" ||
-    customer_phone.trim().length < 1 ||
-    customer_phone.trim().length > 32 ||
+    !validDeliveryPhone(customer_phone) ||
     typeof shipping_address !== "string" ||
     shipping_address.trim().length < 1 ||
     shipping_address.trim().length > 500

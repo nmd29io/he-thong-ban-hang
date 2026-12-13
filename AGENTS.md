@@ -29,7 +29,7 @@ supabase functions serve         # second terminal, serves all functions
 ```
 
 - No JavaScript test runner exists. The pgTAP file `supabase/tests/sales_mvp.sql` is the validation path for business logic.
-- Reset the DB before re-running the SQL test: it inserts fixed UUID rows, so a second run fails on primary keys. The file declares `plan(47)`; bump that count when adding assertions.
+- Reset the DB before re-running the SQL test: it inserts fixed UUID rows, so a second run fails on primary keys. The file declares `plan(48)`; bump that count when adding assertions.
 - Edge Function typecheck is separate from `pnpm build`:
   `deno check --config supabase/functions/<name>/deno.json supabase/functions/<name>/index.ts`
   for `create-order`, `manage-operations`, `manage-members`, and `storefront`. CI checks only the first three, so check `storefront` manually.

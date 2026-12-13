@@ -1,3 +1,4 @@
+import { matchesAudit } from "../../lib/auditSearch";
 import { useState, useMemo } from "react";
 import {
   History,
@@ -70,15 +71,7 @@ export function AuditTrailView({ events, loading, onRefresh }: AuditTrailViewPro
       if (selectedEntity !== "all" && e.entity_type !== selectedEntity) return false;
       if (selectedAction !== "all" && e.action !== selectedAction) return false;
 
-      if (!searchTerm.trim()) return true;
-      const term = searchTerm.toLowerCase();
-
-      const actorMatch = e.actor_email?.toLowerCase().includes(term) ?? false;
-      const reasonMatch = e.reason?.toLowerCase().includes(term) ?? false;
-      const actionMatch = e.action.toLowerCase().includes(term);
-      const idMatch = e.entity_id.toLowerCase().includes(term) || (e.reference_id?.toLowerCase().includes(term) ?? false);
-
-      return actorMatch || reasonMatch || actionMatch || idMatch;
+      return matchesAudit(e, searchTerm);
     });
   }, [events, selectedEntity, selectedAction, searchTerm]);
 
